@@ -1113,9 +1113,8 @@
         realmPhase = data.phase ?? null;
         await roadmapReady; // launch dates for the locked cards, when available
         render(data.resets);
-        updatedEl.textContent = data.snapshot
-          ? `Realm data copied ${Date.now() / 1000 - data.now < 60 ? 'just now' : relative(data.now - Date.now() / 1000)}.`
-          : `Last checked ${clockFormat.format(new Date())}.`;
+        // A copy's age isn't shown: the countdowns are right either way.
+        updatedEl.textContent = data.snapshot ? '' : `Last checked ${clockFormat.format(new Date())}.`;
 
         phaseEl.textContent = data.phase != null ? ` Content phase ${data.phase}.` : '';
 

@@ -1,13 +1,22 @@
 # Publishes the timers page to GitHub Pages, with a fresh copy of the realm data.
 # The realm API can't be read from other sites in the browser, so the data is
-# copied into the site here, every 10 minutes and on every push to main.
+# copied into the site here: on every push to main, once an hour, and every
+# 10 minutes on the UTC day a phase launches.
 name: Publish to GitHub Pages
 
 on:
   push:
     branches: [main]
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "7 * * * *"  # hourly; dev/schedule.py checks for this exact line
+    # Generated from phases.json: after editing it, run python dev/schedule.py
+    # launch days begin
+    - cron: "*/10 * 19 12 *"  # phase 2, 2026-12-19
+    - cron: "*/10 * 20 2 *"  # phase 3, 2027-02-20
+    - cron: "*/10 * 17 4 *"  # phase 4, 2027-04-17
+    - cron: "*/10 * 19 6 *"  # phase 5, 2027-06-19
+    - cron: "*/10 * 21 8 *"  # phase 6, 2027-08-21
+    # launch days end
   workflow_dispatch:
 
 permissions:
@@ -28,19 +37,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Launch-day schedule lines have no year, so check the date here.
+      - id: gate
+        name: Check whether this run should publish
+        run: python3 -I dev/schedule.py --gate
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+
       - id: pages
+        if: steps.gate.outputs.go == 'true'
         uses: actions/configure-pages@v5
 
-      - uses: actions/setup-python@v5
+      - if: steps.gate.outputs.go == 'true'
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Build the site with the current realm data
+        if: steps.gate.outputs.go == 'true'
         run: python -I dev/build_static.py --out _site --previous "${{ steps.pages.outputs.base_url }}/api/resets"
 
-      - uses: actions/upload-pages-artifact@v3
+      - if: steps.gate.outputs.go == 'true'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: _site
 
       - id: deployment
+        if: steps.gate.outputs.go == 'true'
         uses: actions/deploy-pages@v4
