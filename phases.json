@@ -223,7 +223,11 @@
       "announcement": "https://discord.com/channels/1521625362440786002/1521727343847276565/1577815059491455099",
       "content": {
         "Raids": [
-          "Tower of Karazhan & more..."
+          {
+            "name": "Tower of Karazhan",
+            "db": "zone/3457"
+          },
+          "More to be announced"
         ]
       }
     }
