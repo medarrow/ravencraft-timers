@@ -142,7 +142,7 @@
       padding: 22px 26px 20px;
       border: 1px dashed rgba(214, 170, 82, 0.45);
       border-radius: 6px;
-      background: linear-gradient(180deg, rgba(214, 170, 82, 0.06), var(--panel));
+      background: linear-gradient(180deg, #18130c, var(--panel)) 0 0 / 100% 100% no-repeat;
       text-align: center;
     }
 
@@ -182,11 +182,60 @@
       font-style: italic;
     }
 
+    .next-details {
+      border-top: 1px solid var(--line);
+    }
+
+    .next-details summary {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0 10px;
+      padding: 12px 0 0;
+      cursor: pointer;
+      list-style: none;
+      font: 700 0.78rem/1.4 Cinzel, serif;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .next-details summary::-webkit-details-marker { display: none; }
+
+    .next-details summary::before {
+      content: "";
+      align-self: center;
+      width: 6px;
+      height: 6px;
+      border-right: 1.5px solid currentColor;
+      border-bottom: 1.5px solid currentColor;
+      transform: rotate(-45deg);
+      transition: transform 0.2s;
+    }
+
+    .next-details[open] summary::before { transform: rotate(45deg) translate(-2px, -2px); }
+    .next-details summary:hover { color: var(--gold-hi); }
+
+    .next-details summary:focus-visible {
+      outline: 1px solid var(--gold);
+      outline-offset: 4px;
+      border-radius: 2px;
+    }
+
+    .next-summary-groups {
+      font: italic 400 0.95rem/1.4 "EB Garamond", Georgia, serif;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--muted);
+    }
+
+    .next-details[open] .next-summary-groups { display: none; }
+
     .next-groups {
       list-style: none;
       margin: 0;
-      padding: 16px 0 0;
-      border-top: 1px solid var(--line);
+      padding: 14px 0 0;
       display: grid;
       gap: 14px 20px;
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
@@ -208,6 +257,18 @@
     }
 
     .next-groups li li { padding: 1px 0; }
+
+    /* Links to the RavenCraft database */
+    .db-link {
+      color: inherit;
+      text-decoration: underline dotted rgba(214, 170, 82, 0.5);
+      text-underline-offset: 3px;
+    }
+
+    .db-link:hover {
+      color: var(--gold-hi);
+      text-decoration-color: var(--gold-hi);
+    }
 
     .next-link {
       display: inline-block;
@@ -1024,8 +1085,11 @@
         <div class="unit"><span class="num" data-unit="s">00</span><span class="lbl">Secs</span></div>
       </div>
       <p class="next-soon" hidden>Opening soon: the realm hasn&rsquo;t opened this phase yet.</p>
-      <ul class="next-groups"></ul>
-      <a class="next-link" target="_blank" rel="noopener" hidden>Announcement</a>
+      <details class="next-details">
+        <summary><span class="next-summary-title"></span><span class="next-summary-groups"></span></summary>
+        <ul class="next-groups"></ul>
+        <a class="next-link" target="_blank" rel="noopener" hidden>Announcement</a>
+      </details>
     </section>
 
     <nav class="views" aria-label="View">
@@ -1391,7 +1455,7 @@
 
     // Launch dates and contents of each content phase. The page works without it.
     let roadmap = null;
-    const roadmapReady = fetch('phases.json')
+    const roadmapReady = fetch('phases.json', { cache: 'no-cache' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data && Array.isArray(data.phases)) roadmap = data;
@@ -1414,9 +1478,27 @@
         .sort((a, b) => a.phase - b.phase)[0] || null;
     }
 
+    // A content item is a name, or { name, db } where db is its page on the RavenCraft database.
+    const DATABASE_URL = 'https://database.ravencraft.io/';
+
+    function itemName(item) {
+      return typeof item === 'string' ? item : item.name;
+    }
+
+    function itemNode(item) {
+      if (typeof item === 'string' || !item.db) return document.createTextNode(itemName(item));
+      const a = document.createElement('a');
+      a.className = 'db-link';
+      a.href = new URL(item.db, (roadmap && roadmap.database) || DATABASE_URL).href;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = item.name;
+      return a;
+    }
+
     // "Raids: Zul'Gurub, Emerald Sanctum" one group per line, for tooltips.
     function phaseSummary(phase) {
-      return Object.entries(phase.content || {}).map(([group, items]) => `${group}: ${items.join(', ')}`).join('\n');
+      return Object.entries(phase.content || {}).map(([group, items]) => `${group}: ${items.map(itemName).join(', ')}`).join('\n');
     }
 
     // The same, as markup for the day list.
@@ -1427,7 +1509,8 @@
         const p = document.createElement('p');
         const b = document.createElement('b');
         b.textContent = `${group}: `;
-        p.append(b, items.join(', '));
+        p.append(b);
+        items.forEach((item, i) => p.append(...(i ? [', '] : []), itemNode(item)));
         box.append(p);
       }
       if (phase.announcement) {
@@ -1474,6 +1557,9 @@
       when: nextEl.querySelector('.next-when'),
       countdown: nextEl.querySelector('.countdown'),
       soon: nextEl.querySelector('.next-soon'),
+      details: nextEl.querySelector('.next-details'),
+      summaryTitle: nextEl.querySelector('.next-summary-title'),
+      summaryGroups: nextEl.querySelector('.next-summary-groups'),
       groups: nextEl.querySelector('.next-groups'),
       link: nextEl.querySelector('.next-link'),
       units: Object.fromEntries([...nextEl.querySelectorAll('[data-unit]')].map((n) => [n.dataset.unit, n])),
@@ -1499,17 +1585,31 @@
         const ul = document.createElement('ul');
         ul.append(...items.map((item) => {
           const entry = document.createElement('li');
-          entry.textContent = item;
+          entry.append(itemNode(item));
           return entry;
         }));
         li.append(h, ul);
         return li;
       }));
-      next.groups.hidden = !next.groups.children.length;
+      const groups = Object.entries(phase.content || {});
+      next.details.hidden = !groups.length;
+      next.summaryTitle.textContent = `What's in Phase ${phase.phase}`;
+      next.summaryGroups.textContent = groups.map(([group, items]) => `${items.length} ${group.toLowerCase()}`).join(' · ');
 
       next.link.hidden = !phase.announcement;
       if (phase.announcement) next.link.href = phase.announcement;
       tickNextPhase();
+    }
+
+    // The contents start open on wide screens; the visitor's choice is remembered.
+    const NEXT_OPEN_KEY = 'raven-timers-next-open';
+    {
+      let saved = null;
+      try { saved = localStorage.getItem(NEXT_OPEN_KEY); } catch { /* storage unavailable */ }
+      next.details.open = saved === null ? matchMedia('(min-width: 721px)').matches : saved === '1';
+      next.details.addEventListener('toggle', () => {
+        try { localStorage.setItem(NEXT_OPEN_KEY, next.details.open ? '1' : '0'); } catch { /* storage unavailable */ }
+      });
     }
 
     function tickNextPhase() {

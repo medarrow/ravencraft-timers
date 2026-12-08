@@ -155,7 +155,7 @@
         p.className = 'group';
         const b = document.createElement('b');
         b.textContent = `${group}: `;
-        p.append(b, items.join(', '));
+        p.append(b, items.map((item) => (typeof item === 'string' ? item : item.name)).join(', '));
         infoEl.append(p);
       }
       const note = document.createElement('p');

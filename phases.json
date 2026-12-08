@@ -1,5 +1,5 @@
 {
-  "_note": "Content roadmap shown on the timers page (locked raid cards and calendar) and used by dev/serve.py for phase previews. 'launch' is in UTC; the Discord announcements gave these times in US Central time. Which raids unlock is decided by each raid's requiredPhase in the API; the lists here are for display.",
+  "_note": "Content roadmap shown on the timers page (locked raid cards and calendar) and used by dev/serve.py for phase previews. 'launch' is in UTC; the Discord announcements gave these times in US Central time. Which raids unlock is decided by each raid's requiredPhase in the API; the lists here are for display. An item is a name, or {name, db} where db is its page path on the database site.",
   "roadmap": "https://discord.com/channels/1521625362440786002/1521727343847276565/1577815193961103503",
   "phases": [
     {
@@ -9,21 +9,54 @@
       "content": {
         "Dungeons": [
           "All Classic Dungeons",
-          "Frostmane Hollow",
-          "Windhorn Canyon",
-          "Dragonmaw Retreat",
-          "Hateforge Quarry",
-          "Karazhan Crypts",
-          "Crescent Grove",
-          "Gilneas City",
-          "Stormwind Vaults"
+          {
+            "name": "Frostmane Hollow",
+            "db": "zone/5734"
+          },
+          {
+            "name": "Windhorn Canyon",
+            "db": "zone/5641"
+          },
+          {
+            "name": "Dragonmaw Retreat",
+            "db": "zone/5601"
+          },
+          {
+            "name": "Hateforge Quarry",
+            "db": "zone/5103"
+          },
+          {
+            "name": "Karazhan Crypts",
+            "db": "zone/5086"
+          },
+          {
+            "name": "Crescent Grove",
+            "db": "zone/5077"
+          },
+          {
+            "name": "Gilneas City",
+            "db": "zone/5208"
+          },
+          {
+            "name": "Stormwind Vaults",
+            "db": "zone/5087"
+          }
         ],
         "World bosses": [
-          "Concavius"
+          {
+            "name": "Concavius",
+            "db": "creature/92213"
+          }
         ],
         "PvP": [
-          "Warsong Gulch",
-          "Alterac Valley"
+          {
+            "name": "Warsong Gulch",
+            "db": "zone/3277"
+          },
+          {
+            "name": "Alterac Valley",
+            "db": "zone/2597"
+          }
         ]
       }
     },
@@ -33,16 +66,34 @@
       "announcement": "https://discord.com/channels/1521625362440786002/1521727343847276565/1557408833607827549",
       "content": {
         "Raids": [
-          "Onyxia's Lair",
-          "Molten Core",
-          "Lower Karazhan"
+          {
+            "name": "Onyxia's Lair",
+            "db": "zone/2159"
+          },
+          {
+            "name": "Molten Core",
+            "db": "zone/2717"
+          },
+          {
+            "name": "Lower Karazhan",
+            "db": "zone/3457"
+          }
         ],
         "World bosses": [
-          "Dark Reaver of Karazhan"
+          {
+            "name": "Dark Reaver of Karazhan",
+            "db": "creature/80936"
+          }
         ],
         "PvP": [
-          "Thorn Gorge",
-          "Arathi Basin",
+          {
+            "name": "Thorn Gorge",
+            "db": "zone/5722"
+          },
+          {
+            "name": "Arathi Basin",
+            "db": "zone/3358"
+          },
           "Ranked Arena"
         ]
       }
@@ -53,15 +104,36 @@
       "announcement": "https://discord.com/channels/1521625362440786002/1521727343847276565/1577814893074063432",
       "content": {
         "Raids": [
-          "Zul'Gurub",
-          "Emerald Sanctum"
+          {
+            "name": "Zul'Gurub",
+            "db": "zone/1977"
+          },
+          {
+            "name": "Emerald Sanctum",
+            "db": "zone/5097"
+          }
         ],
         "World bosses": [
-          "Emeriss",
-          "Lethon",
-          "Taerar",
-          "Ysondre",
-          "Cla'ckora"
+          {
+            "name": "Emeriss",
+            "db": "creature/14889"
+          },
+          {
+            "name": "Lethon",
+            "db": "creature/14888"
+          },
+          {
+            "name": "Taerar",
+            "db": "creature/14890"
+          },
+          {
+            "name": "Ysondre",
+            "db": "creature/14887"
+          },
+          {
+            "name": "Cla'ckora",
+            "db": "creature/59963"
+          }
         ]
       }
     },
@@ -71,11 +143,20 @@
       "announcement": "https://discord.com/channels/1521625362440786002/1521727343847276565/1577814929702920335",
       "content": {
         "Raids": [
-          "Blackwing Lair"
+          {
+            "name": "Blackwing Lair",
+            "db": "zone/2677"
+          }
         ],
         "World bosses": [
-          "Azuregos",
-          "Lord Kazzak"
+          {
+            "name": "Azuregos",
+            "db": "creature/6109"
+          },
+          {
+            "name": "Lord Kazzak",
+            "db": "creature/12397"
+          }
         ],
         "PvP": [
           "Blood Ring",
@@ -90,12 +171,24 @@
       "announcement": "https://discord.com/channels/1521625362440786002/1521727343847276565/1577815002876743702",
       "content": {
         "Raids": [
-          "Timbermaw Hold",
-          "Ruins of Ahn'Qiraj",
-          "Temple of Ahn'Qiraj"
+          {
+            "name": "Timbermaw Hold",
+            "db": "zone/5640"
+          },
+          {
+            "name": "Ruins of Ahn'Qiraj",
+            "db": "zone/3429"
+          },
+          {
+            "name": "Temple of Ahn'Qiraj",
+            "db": "zone/3428"
+          }
         ],
         "World bosses": [
-          "Ostarius"
+          {
+            "name": "Ostarius",
+            "db": "creature/80935"
+          }
         ],
         "World event": [
           "Ahn'Qiraj Opening"
@@ -108,10 +201,16 @@
       "announcement": "https://discord.com/channels/1521625362440786002/1521727343847276565/1577815026583076908",
       "content": {
         "Raids": [
-          "Naxxramas"
+          {
+            "name": "Naxxramas",
+            "db": "zone/3456"
+          }
         ],
         "World bosses": [
-          "Nerubian Overseer"
+          {
+            "name": "Nerubian Overseer",
+            "db": "creature/16184"
+          }
         ],
         "World event": [
           "Shadow of The Scourge"
@@ -128,5 +227,6 @@
         ]
       }
     }
-  ]
+  ],
+  "database": "https://database.ravencraft.io/"
 }
