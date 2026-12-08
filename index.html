@@ -1,0 +1,1754 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RavenCraft Raid Resets</title>
+  <meta name="description" content="Countdown to the next raid lockout reset on RavenCraft.">
+  <link rel="icon" href="raven.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #050505;
+      --panel: #0c0a07;
+      --panel-hi: #15110b;
+      --gold-hi: #f6e2a2;
+      --gold: #d6aa52;
+      --gold-lo: #8a6022;
+      --line: rgba(214, 170, 82, 0.26);
+      --line-strong: rgba(214, 170, 82, 0.6);
+      --silver-hi: #ffffff;
+      --silver: #c9c9c9;
+      --silver-lo: #8a8a8a;
+      --text: #d4cdbf;
+      --muted: #8c8476;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { color-scheme: dark; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse 60% 420px at 50% 0, rgba(214, 170, 82, 0.11), transparent 75%),
+        var(--bg);
+      color: var(--text);
+      font: 18px/1.5 "EB Garamond", Georgia, serif;
+    }
+
+    [hidden] { display: none !important; }
+
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 16px 56px;
+    }
+
+    /* Header */
+
+    .back {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+      padding: 6px 14px 6px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font: 500 0.72rem/1.4 Cinzel, serif;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gold);
+      text-decoration: none;
+      transition: border-color 0.3s, color 0.3s;
+    }
+
+    .back:hover,
+    .back:focus-visible {
+      border-color: var(--line-strong);
+      color: var(--gold-hi);
+    }
+
+    .back::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-left: 1px solid currentColor;
+      border-bottom: 1px solid currentColor;
+      transform: rotate(45deg);
+    }
+
+    .brand { text-align: center; }
+
+    .brand img {
+      display: block;
+      width: 190px;
+      height: auto;
+      margin: 0 auto 6px;
+      mix-blend-mode: lighten; /* melts the logo's black backdrop into the page */
+    }
+
+    h1 {
+      margin: 0;
+      font: 700 clamp(1.5rem, 4.5vw, 2.3rem)/1.15 Cinzel, serif;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, var(--gold-hi), var(--gold) 55%, var(--gold-lo));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .tagline {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      max-width: 420px;
+      margin: 26px auto 22px;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold));
+    }
+
+    .divider::after { transform: scaleX(-1); }
+
+    .divider span {
+      width: 8px;
+      height: 8px;
+      transform: rotate(45deg);
+      border: 1px solid var(--gold);
+      background: var(--bg);
+    }
+
+    /* View switch */
+
+    .views {
+      display: flex;
+      justify-content: center;
+      margin: 0 0 28px;
+    }
+
+    .views-inner {
+      display: inline-flex;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--panel);
+    }
+
+    .view-btn {
+      appearance: none;
+      margin: 0;
+      padding: 7px 20px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      font: 500 0.74rem/1.4 Cinzel, serif;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 0.25s, background 0.25s;
+    }
+
+    .view-btn:hover { color: var(--gold-hi); }
+
+    .view-btn:focus-visible {
+      outline: 1px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    .view-btn[aria-pressed="true"] {
+      background: linear-gradient(180deg, #2a2112, #1a140b);
+      color: var(--gold-hi);
+      box-shadow: inset 0 0 0 1px var(--line-strong);
+    }
+
+    /* Raid cards */
+
+    .raids {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 20px;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    }
+
+    .raid {
+      position: relative;
+      padding: 20px 20px 18px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: linear-gradient(180deg, var(--panel-hi), var(--panel));
+    }
+
+    .raid::before {
+      content: "";
+      position: absolute;
+      top: -1px;
+      left: 12%;
+      right: 12%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold-hi), transparent);
+    }
+
+    .raid-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .raid-kicker {
+      display: none;
+      margin: 0 0 4px;
+      font: 700 0.68rem/1 Cinzel, serif;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .raid-name {
+      margin: 0;
+      font: 700 1.3rem/1.2 Cinzel, serif;
+      letter-spacing: 0.03em;
+      background: linear-gradient(180deg, var(--silver-hi), var(--silver) 55%, var(--silver-lo));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .raid-meta {
+      margin: 2px 0 0;
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+
+    .raid-size {
+      flex: none;
+      padding: 3px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font: 500 0.72rem/1.4 Cinzel, serif;
+      letter-spacing: 0.1em;
+      color: var(--gold);
+      white-space: nowrap;
+    }
+
+    .raid-size:empty { display: none; }
+
+    .countdown {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 18px 0 16px;
+    }
+
+    .unit {
+      padding: 10px 4px 7px;
+      border: 1px solid rgba(214, 170, 82, 0.16);
+      border-radius: 4px;
+      background: #070604;
+      text-align: center;
+      transition: border-color 0.4s, box-shadow 0.4s;
+    }
+
+    .num {
+      display: block;
+      font: 700 1.9rem/1.1 Cinzel, serif;
+      font-variant-numeric: tabular-nums;
+      background: linear-gradient(180deg, var(--gold-hi), var(--gold) 60%, #a5772f);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .lbl {
+      display: block;
+      margin-top: 4px;
+      font: 500 0.6rem/1 Cinzel, serif;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .idle {
+      margin: 18px 0 16px;
+      padding: 18px 12px;
+      border: 1px dashed var(--line);
+      border-radius: 4px;
+      text-align: center;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    /* Raids whose content phase has not been released yet */
+
+    .raid.locked {
+      border-style: dashed;
+      border-color: rgba(201, 201, 201, 0.16);
+      background: linear-gradient(180deg, #0e0d0b, #090806);
+    }
+
+    .raid.locked::before { display: none; }
+
+    .raid.locked::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: rgba(5, 5, 5, 0.45);
+      pointer-events: none;
+    }
+
+    .raid.locked .raid-name {
+      background: linear-gradient(180deg, var(--silver), var(--silver-lo));
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+
+    .raid.locked .raid-size {
+      border-color: rgba(201, 201, 201, 0.16);
+      color: var(--silver-lo);
+    }
+
+    .locked-mark {
+      margin: 18px 0 2px;
+      padding: 18px 12px;
+      border: 1px solid rgba(201, 201, 201, 0.12);
+      border-radius: 4px;
+      background: #070604;
+      text-align: center;
+      font: 700 1.5rem/1.1 Cinzel, serif;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      background-image: linear-gradient(180deg, var(--silver), var(--silver-lo));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    /* When a locked raid's phase opens; sits above the card's dimming layer */
+    .locked-when {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0 6px;
+      margin: 10px 0 0;
+      font-size: 0.95rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .locked-when time { color: var(--text); }
+
+    .locked-rel {
+      flex-basis: 100%;
+      font-style: italic;
+      color: var(--gold);
+    }
+
+    .cycle {
+      height: 3px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+    }
+
+    .cycle-fill {
+      width: 0;
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold-lo), var(--gold-hi));
+    }
+
+    .raid-when {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 2px 12px;
+      margin: 10px 0 0;
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+
+    .raid-when time { color: var(--text); }
+
+    /* The soonest reset gets the full row */
+
+    .raid.featured {
+      grid-column: 1 / -1;
+      padding: 26px 28px 22px;
+      border-color: var(--line-strong);
+      box-shadow: 0 0 48px rgba(214, 170, 82, 0.07);
+    }
+
+    .featured .raid-kicker { display: block; }
+    .featured .raid-name { font-size: clamp(1.5rem, 4vw, 2rem); }
+    .featured .countdown { gap: 12px; margin: 22px 0 20px; }
+    .featured .unit { padding: 16px 4px 10px; }
+    .featured .num { font-size: clamp(2.1rem, 7vw, 3.6rem); }
+    .featured .lbl { font-size: 0.68rem; }
+
+    .imminent .unit {
+      border-color: var(--line-strong);
+      animation: glow 2.4s ease-in-out infinite;
+    }
+
+    @keyframes glow {
+      50% { box-shadow: 0 0 16px rgba(214, 170, 82, 0.28); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .imminent .unit { animation: none; }
+    }
+
+    /* Calendar */
+
+    .cal {
+      position: relative;
+      padding: 20px 20px 22px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: linear-gradient(180deg, var(--panel-hi), var(--panel));
+    }
+
+    .cal::before {
+      content: "";
+      position: absolute;
+      top: -1px;
+      left: 12%;
+      right: 12%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold-hi), transparent);
+    }
+
+    .cal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .cal-title {
+      margin: 0;
+      font: 700 clamp(1.2rem, 3.4vw, 1.6rem)/1.2 Cinzel, serif;
+      letter-spacing: 0.06em;
+      text-align: center;
+      flex: 1;
+      background: linear-gradient(180deg, var(--silver-hi), var(--silver) 55%, var(--silver-lo));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .cal-nav {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn,
+    .text-btn {
+      appearance: none;
+      margin: 0;
+      border: 1px solid var(--line);
+      background: #070604;
+      color: var(--gold);
+      cursor: pointer;
+      transition: border-color 0.25s, color 0.25s;
+    }
+
+    .icon-btn {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 50%;
+    }
+
+    .icon-btn::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-left: 1.5px solid currentColor;
+      border-bottom: 1.5px solid currentColor;
+      transform: translateX(2px) rotate(45deg);
+    }
+
+    .icon-btn.next::before { transform: translateX(-2px) rotate(-135deg); }
+
+    .text-btn {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font: 500 0.68rem/1.4 Cinzel, serif;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .icon-btn:hover,
+    .text-btn:hover,
+    .icon-btn:focus-visible,
+    .text-btn:focus-visible {
+      border-color: var(--line-strong);
+      color: var(--gold-hi);
+      outline: none;
+    }
+
+    .text-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+      border-color: var(--line);
+      color: var(--gold);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px 8px;
+      margin: 0 0 16px;
+      padding: 0;
+      list-style: none;
+    }
+
+    .legend-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin: 0;
+      padding: 4px 12px 4px 9px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: transparent;
+      font: inherit;
+      font-size: 0.9rem;
+      color: var(--text);
+      cursor: pointer;
+      transition: opacity 0.25s, border-color 0.25s;
+    }
+
+    .legend-btn:hover,
+    .legend-btn:focus-visible {
+      border-color: var(--line-strong);
+      outline: none;
+    }
+
+    .legend-btn[aria-pressed="false"] {
+      opacity: 0.42;
+      text-decoration: line-through;
+      text-decoration-color: var(--muted);
+    }
+
+    .swatch {
+      flex: none;
+      width: 9px;
+      height: 9px;
+      transform: rotate(45deg);
+      background: var(--c);
+      box-shadow: 0 0 6px var(--c);
+    }
+
+    .swatch.phase {
+      background: transparent;
+      border: 1px solid var(--c);
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .dow {
+      padding: 0 0 6px;
+      text-align: center;
+      font: 500 0.62rem/1 Cinzel, serif;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .day {
+      appearance: none;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 3px;
+      min-width: 0;
+      min-height: 92px;
+      margin: 0;
+      padding: 5px 5px 6px;
+      border: 1px solid rgba(214, 170, 82, 0.1);
+      border-radius: 4px;
+      background: #070604;
+      font: inherit;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .day:hover { border-color: var(--line); }
+
+    .day:focus-visible {
+      outline: 1px solid var(--gold);
+      outline-offset: 1px;
+    }
+
+    .day.outside { background: transparent; }
+    .day.outside .day-num { color: #4a443a; }
+    .day.outside .ev { opacity: 0.45; }
+
+    .day.past .day-num { color: var(--muted); }
+
+    .day.today {
+      border-color: var(--line-strong);
+      box-shadow: inset 0 0 18px rgba(214, 170, 82, 0.08);
+    }
+
+    .day.today .day-num {
+      color: var(--bg);
+      background: linear-gradient(180deg, var(--gold-hi), var(--gold));
+    }
+
+    .day[aria-selected="true"] {
+      border-color: var(--gold);
+      background: #120e08;
+    }
+
+    .day-num {
+      align-self: flex-start;
+      min-width: 1.7em;
+      padding: 0 5px;
+      border-radius: 999px;
+      font: 700 0.82rem/1.6 Cinzel, serif;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      color: var(--silver);
+    }
+
+    .evs {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .ev {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      padding: 1px 5px 1px 4px;
+      border-left: 2px solid var(--c);
+      border-radius: 2px;
+      background: color-mix(in srgb, var(--c) 13%, transparent);
+      font-size: 0.78rem;
+      line-height: 1.35;
+    }
+
+    .ev-time {
+      flex: none;
+      font-variant-numeric: tabular-nums;
+      color: var(--c);
+    }
+
+    .ev-name {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .ev.done { opacity: 0.45; }
+
+    .ev.overflow { display: none; }
+
+    /* Phase launches: an outlined gold banner, above that day's resets */
+    .ev.phase {
+      border: 1px dashed color-mix(in srgb, var(--gold) 70%, transparent);
+      border-radius: 3px;
+      background: rgba(214, 170, 82, 0.1);
+      cursor: help;
+    }
+
+    .ev.phase { align-items: flex-start; }
+
+    .ev.phase .ev-name {
+      white-space: normal;
+      font-family: Cinzel, serif;
+      font-weight: 700;
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      color: var(--gold-hi);
+    }
+
+    .ev.phase.done { opacity: 0.55; }
+
+    .day.launch-day:not(.outside) {
+      background: linear-gradient(180deg, rgba(214, 170, 82, 0.08), #070604 60%);
+    }
+
+    .ev-more {
+      padding: 0 5px;
+      font-size: 0.74rem;
+      font-style: italic;
+      color: var(--muted);
+    }
+
+    .day.outside .ev-more { opacity: 0.45; }
+
+    .ev.next {
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent);
+    }
+
+    /* Day details below the grid */
+
+    .detail {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+
+    .detail-title {
+      margin: 0 0 10px;
+      font: 700 1rem/1.3 Cinzel, serif;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+    }
+
+    .detail-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 6px;
+    }
+
+    .detail-item {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 4px 12px;
+      padding: 8px 12px;
+      border: 1px solid rgba(214, 170, 82, 0.12);
+      border-left: 3px solid var(--c);
+      border-radius: 4px;
+      background: #070604;
+    }
+
+    .detail-item.done { opacity: 0.6; }
+
+    .detail-item.phase {
+      border-style: dashed;
+      border-color: rgba(214, 170, 82, 0.4);
+      border-left: 3px solid var(--gold);
+      background: linear-gradient(180deg, rgba(214, 170, 82, 0.07), #070604);
+    }
+
+    .detail-item.phase .detail-name {
+      font: 700 1rem/1.2 Cinzel, serif;
+      letter-spacing: 0.04em;
+      color: var(--gold-hi);
+    }
+
+    .phase-content {
+      grid-column: 1 / -1;
+      font-size: 0.95rem;
+    }
+
+    .phase-content p { margin: 2px 0 0; }
+    .phase-content b { font-weight: 500; color: var(--gold); }
+
+    .phase-content a {
+      display: inline-block;
+      margin-top: 4px;
+      color: var(--gold);
+      font-style: italic;
+    }
+
+    .phase-content a:hover { color: var(--gold-hi); }
+
+    .detail-time {
+      font: 700 1.05rem/1.2 Cinzel, serif;
+      font-variant-numeric: tabular-nums;
+      color: var(--c);
+    }
+
+    .detail-name { color: var(--silver-hi); }
+
+    .detail-rel {
+      font-size: 0.92rem;
+      font-style: italic;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .detail-empty {
+      margin: 0;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .cal-note {
+      margin: 12px 0 0;
+      font-size: 0.88rem;
+      font-style: italic;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* Status + footer */
+
+    .status {
+      margin: 0 0 20px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      text-align: center;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .status.error {
+      border-color: rgba(217, 120, 95, 0.45);
+      color: #e0a08c;
+    }
+
+    footer {
+      margin-top: 36px;
+      text-align: center;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    /* The time-zone picker reads as a link until you click it */
+
+    .zone {
+      appearance: none;
+      -webkit-appearance: none;
+      margin: 0;
+      padding: 0 14px 0 0;
+      border: 0;
+      border-bottom: 1px dotted var(--gold-lo);
+      border-radius: 0;
+      background:
+        linear-gradient(45deg, transparent 50%, var(--gold) 50%) right 4px top 55% / 5px 5px no-repeat,
+        linear-gradient(-45deg, transparent 50%, var(--gold) 50%) right 0 top 55% / 5px 5px no-repeat;
+      font: inherit;
+      font-style: italic;
+      color: var(--gold);
+      cursor: pointer;
+    }
+
+    .zone:hover,
+    .zone:focus-visible {
+      color: var(--gold-hi);
+      border-bottom-style: solid;
+      outline: none;
+    }
+
+    .zone option {
+      font-style: normal;
+      color: var(--text);
+      background: var(--panel);
+    }
+
+    /* Narrow screens: calendar days show coloured markers; the list below has the details */
+
+    @media (max-width: 720px) {
+      .cal { padding: 16px 10px 18px; }
+      .cal-grid { gap: 3px; }
+      .day { min-height: 58px; padding: 4px 3px; align-items: center; }
+      .day-num { align-self: center; }
+      .evs { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 3px; }
+      .ev {
+        width: 8px;
+        height: 8px;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        transform: rotate(45deg);
+        background: var(--c);
+      }
+      .ev.next { box-shadow: 0 0 6px var(--c); }
+      .ev.overflow { display: block; } /* markers are small enough to show every reset */
+      .ev.phase {
+        width: 10px;
+        height: 10px;
+        border: 1.5px solid var(--gold-hi);
+        border-radius: 0;
+        background: transparent;
+        box-shadow: 0 0 6px rgba(246, 226, 162, 0.5);
+      }
+      .ev-time, .ev-name, .ev-more { display: none; }
+      .dow { letter-spacing: 0.08em; }
+    }
+
+    @media (max-width: 480px) {
+      body { font-size: 17px; }
+      .brand img { width: 150px; }
+      .raid, .raid.featured { padding: 18px 14px 16px; }
+      .countdown, .featured .countdown { gap: 6px; }
+      .num { font-size: 1.6rem; }
+      .lbl, .featured .lbl { letter-spacing: 0.12em; }
+      .cal-head { flex-wrap: wrap; }
+      .cal-title { order: -1; flex-basis: 100%; }
+      .cal-nav { flex: 1; justify-content: space-between; }
+      .detail-item { grid-template-columns: auto 1fr; }
+      .detail-rel { grid-column: 1 / -1; text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <a id="back" class="back" href="https://ravencraft.io/">Back to RavenCraft</a>
+    <header class="brand">
+      <img src="raven.jpg" alt="RavenCraft" width="980" height="1035">
+      <h1>Raid Reset Timers</h1>
+    </header>
+
+    <div class="divider" aria-hidden="true"><span></span></div>
+
+    <nav class="views" aria-label="View">
+      <div class="views-inner">
+        <button type="button" class="view-btn" data-view="timers" aria-pressed="true">Countdowns</button>
+        <button type="button" class="view-btn" data-view="calendar" aria-pressed="false">Calendar</button>
+      </div>
+    </nav>
+
+    <p id="status" class="status" role="status">Consulting the ravens&hellip;</p>
+
+    <section id="view-timers" aria-label="Countdowns">
+      <ol id="raids" class="raids"></ol>
+    </section>
+
+    <section id="view-calendar" class="cal" aria-label="Reset calendar" hidden>
+      <div class="cal-head">
+        <div class="cal-nav">
+          <button type="button" class="icon-btn prev" id="cal-prev" aria-label="Previous month"></button>
+          <button type="button" class="icon-btn next" id="cal-next" aria-label="Next month"></button>
+        </div>
+        <h2 class="cal-title" id="cal-title" aria-live="polite"></h2>
+        <div class="cal-nav">
+          <button type="button" class="text-btn" id="cal-today">Today</button>
+        </div>
+      </div>
+      <ul class="legend" id="cal-legend" aria-label="Show or hide raids"></ul>
+      <div class="cal-grid" id="cal-grid" role="grid" aria-labelledby="cal-title"></div>
+      <div class="detail" id="cal-detail" aria-live="polite"></div>
+      <p class="cal-note">Past and future resets are projected from each raid&rsquo;s current cycle.</p>
+    </section>
+
+    <footer>
+      <label for="zone">Times are shown in</label>
+      <select id="zone" class="zone" aria-label="Time zone for the reset times">
+        <option value="Europe/Berlin">Central European Time</option>
+        <option value="local">your local time</option>
+        <option value="UTC">UTC</option>
+      </select>.<span id="phase"></span>
+      <span id="updated"></span>
+    </footer>
+  </main>
+
+  <template id="raid-template">
+    <li class="raid">
+      <div class="raid-head">
+        <div>
+          <p class="raid-kicker">Next reset</p>
+          <h2 class="raid-name"></h2>
+          <p class="raid-meta"></p>
+        </div>
+        <span class="raid-size"></span>
+      </div>
+      <div class="countdown">
+        <div class="unit"><span class="num" data-unit="d">0</span><span class="lbl">Days</span></div>
+        <div class="unit"><span class="num" data-unit="h">00</span><span class="lbl">Hours</span></div>
+        <div class="unit"><span class="num" data-unit="m">00</span><span class="lbl">Mins</span></div>
+        <div class="unit"><span class="num" data-unit="s">00</span><span class="lbl">Secs</span></div>
+      </div>
+      <div class="cycle" role="progressbar" aria-label="Lockout elapsed" aria-valuemin="0" aria-valuemax="100">
+        <div class="cycle-fill"></div>
+      </div>
+      <p class="raid-when"><time></time><span class="raid-note"></span></p>
+    </li>
+  </template>
+
+  <script>
+    const DAY = 86400;
+    const REFRESH_MS = 60 * 1000;
+
+    const listEl = document.getElementById('raids');
+    const statusEl = document.getElementById('status');
+    const updatedEl = document.getElementById('updated');
+    const phaseEl = document.getElementById('phase');
+    const template = document.getElementById('raid-template');
+
+    // Times default to the realm's time zone. The footer picker switches to the
+    // visitor's own zone or UTC; the choice is remembered.
+    const DEFAULT_ZONE = 'Europe/Berlin';
+    const ZONE_KEY = 'raven-timers-zone';
+    const zoneEl = document.getElementById('zone');
+    const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    let dateFormat;
+    let clockFormat;
+    let dayKeyFormat; // calendar date of an instant, in the chosen zone
+    let launchFormat; // phase launch dates
+
+    function zoneId(choice) {
+      return choice === 'local' ? localZone : choice;
+    }
+
+    function zoneName(zone, style) {
+      try {
+        const part = new Intl.DateTimeFormat('en-GB', { timeZone: zone, timeZoneName: style })
+          .formatToParts(new Date()).find((p) => p.type === 'timeZoneName');
+        return part ? part.value : '';
+      } catch {
+        return '';
+      }
+    }
+
+    // "Central European Time (CET)", named from the zone itself.
+    function zoneLabel(zone) {
+      const generic = zoneName(zone, 'longGeneric') || zone.replace(/_/g, ' ');
+      const abbr = zoneName(zone, 'short');
+      return abbr && abbr !== generic ? `${generic} (${abbr})` : generic;
+    }
+
+    function applyZone(choice) {
+      let zone = zoneId(choice);
+      try {
+        new Intl.DateTimeFormat('en-GB', { timeZone: zone });
+      } catch {
+        choice = DEFAULT_ZONE;
+        zone = DEFAULT_ZONE;
+      }
+      dateFormat = new Intl.DateTimeFormat('en-GB', {
+        weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: zone,
+      });
+      clockFormat = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: zone });
+      dayKeyFormat = new Intl.DateTimeFormat('en-GB', {
+        year: 'numeric', month: '2-digit', day: '2-digit', timeZone: zone,
+      });
+      launchFormat = new Intl.DateTimeFormat('en-GB', {
+        weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: zone,
+      });
+
+      zoneEl.value = choice;
+      zoneEl.querySelector('option[value="local"]').textContent = `your local time (${localZone.replace(/_/g, ' ')})`;
+      zoneEl.querySelector(`option[value="${DEFAULT_ZONE}"]`).textContent = zoneLabel(DEFAULT_ZONE);
+
+      for (const card of cards) card.shownReset = null; // re-render the dates
+      calendar.todayKey = null; // "today" may be a different date in the new zone
+      renderLaunchInfo();
+      tick();
+      renderCalendar();
+    }
+
+    zoneEl.addEventListener('change', () => {
+      applyZone(zoneEl.value);
+      try { localStorage.setItem(ZONE_KEY, zoneEl.value); } catch { /* storage unavailable */ }
+    });
+
+    let cards = [];
+    let raids = [];
+    let realmPhase = null; // content phase the realm reports
+    let clockOffset = 0; // server clock minus this device's clock, in seconds
+    let refreshTimer = null;
+
+    // Send the back link to the RavenCraft page the visitor came from, when there is one.
+    // The main site opens this page in a new tab, so history.back() would have nowhere to go.
+    try {
+      const from = new URL(document.referrer);
+      if (/(^|\.)ravencraft\.io$/.test(from.hostname) && from.hostname !== location.hostname) {
+        document.getElementById('back').href = from.href;
+      }
+    } catch {
+      // No or unparsable referrer: keep the homepage.
+    }
+
+    function serverNow() {
+      return Date.now() / 1000 + clockOffset;
+    }
+
+    function showStatus(message, isError) {
+      statusEl.textContent = message;
+      statusEl.classList.toggle('error', Boolean(isError));
+      statusEl.hidden = false;
+    }
+
+    function scheduleRefresh(ms) {
+      clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(load, ms);
+    }
+
+    async function load() {
+      try {
+        const res = await fetch('api/resets', { cache: 'no-store' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+        // A static copy of the realm data (the GitHub Pages build) is marked `snapshot`.
+        // Its `now` is when the copy was taken, so this device's clock is used instead.
+        clockOffset = data.snapshot ? 0 : data.now - Date.now() / 1000;
+        realmPhase = data.phase ?? null;
+        await roadmapReady; // launch dates for the locked cards, when available
+        render(data.resets);
+        updatedEl.textContent = data.snapshot
+          ? `Realm data copied ${Date.now() / 1000 - data.now < 60 ? 'just now' : relative(data.now - Date.now() / 1000)}.`
+          : `Last checked ${clockFormat.format(new Date())}.`;
+
+        phaseEl.textContent = data.phase != null ? ` Content phase ${data.phase}.` : '';
+
+        if (data.resets.length) statusEl.hidden = true;
+        else if (data.phase != null) showStatus(`No raids are open yet in content phase ${data.phase}. The ravens will return when the gates open.`);
+        else showStatus('No raids with a reset cycle were found in map_addon.');
+      } catch (err) {
+        console.error(err);
+        showStatus(cards.length
+          ? 'Lost contact with the realm. Timers keep running; retrying shortly.'
+          : 'Could not reach the realm database. Retrying shortly.', true);
+      }
+      scheduleRefresh(REFRESH_MS);
+    }
+
+    function render(resets) {
+      raids = resets;
+      listEl.replaceChildren();
+      cards = resets.map((raid, i) => {
+        const el = template.content.firstElementChild.cloneNode(true);
+        let launch = null;
+        let launchEl = null;
+        const meta = [];
+        meta.push(`Resets every ${raid.resetDays === 1 ? 'day' : `${raid.resetDays} days`}`);
+        if (raid.activeInstances) {
+          meta.push(`${raid.activeInstances} active ${raid.activeInstances === 1 ? 'lockout' : 'lockouts'}`);
+        }
+
+        el.querySelector('.raid-name').textContent = raid.name;
+        el.querySelector('.raid-meta').textContent = meta.join(' · ');
+        el.querySelector('.raid-size').textContent = raid.players ? `${raid.players}-man` : '';
+
+        if (raid.locked) {
+          el.classList.add('locked');
+          const mark = document.createElement('p');
+          mark.className = 'locked-mark';
+          mark.textContent = `Phase ${raid.requiredPhase}`;
+          el.querySelector('.countdown').replaceWith(mark);
+          el.querySelector('.cycle').remove();
+          el.querySelector('.raid-when').remove();
+
+          launch = phaseInfo(raid.requiredPhase);
+          if (launch) {
+            launchEl = document.createElement('p');
+            launchEl.className = 'locked-when';
+            mark.after(launchEl);
+            const summary = phaseSummary(launch);
+            el.title = `Phase ${launch.phase}${summary ? `\n${summary}` : ''}`;
+          }
+        } else if (raid.nextReset == null) {
+          const idle = document.createElement('p');
+          idle.className = 'idle';
+          idle.textContent = 'No active lockouts yet.';
+          el.querySelector('.countdown').replaceWith(idle);
+          el.querySelector('.cycle').remove();
+          el.querySelector('.raid-when').remove();
+        } else if (i === 0) {
+          el.classList.add('featured');
+        }
+
+        if (raid.projected) {
+          el.querySelector('.raid-note').textContent = 'Estimated from last cycle';
+        }
+
+        listEl.append(el);
+        return {
+          raid,
+          el,
+          units: Object.fromEntries([...el.querySelectorAll('[data-unit]')].map((n) => [n.dataset.unit, n])),
+          time: el.querySelector('time'),
+          bar: el.querySelector('.cycle'),
+          fill: el.querySelector('.cycle-fill'),
+          shownReset: null,
+          launch,
+          launchEl,
+        };
+      });
+      renderLaunchInfo();
+      tick();
+      // Until the visitor moves around the calendar, keep it on the realm's "today",
+      // which is only known once the server clock has arrived.
+      if (!calendar.touched) {
+        calendar.year = null;
+        calendar.selected = null;
+      }
+      renderLegend();
+      renderCalendar();
+    }
+
+    function tick() {
+      const now = serverNow();
+      let rolledOver = false;
+
+      for (const card of cards) {
+        const { raid } = card;
+        if (raid.nextReset == null) continue;
+
+        const period = raid.resetDays * DAY;
+        while (raid.nextReset <= now) {
+          raid.nextReset += period;
+          rolledOver = true;
+        }
+
+        const left = Math.max(0, Math.floor(raid.nextReset - now));
+        card.units.d.textContent = Math.floor(left / DAY);
+        card.units.h.textContent = String(Math.floor(left % DAY / 3600)).padStart(2, '0');
+        card.units.m.textContent = String(Math.floor(left % 3600 / 60)).padStart(2, '0');
+        card.units.s.textContent = String(left % 60).padStart(2, '0');
+
+        const elapsed = Math.min(100, Math.max(0, (1 - left / period) * 100));
+        card.fill.style.width = `${elapsed}%`;
+        card.bar.setAttribute('aria-valuenow', Math.round(elapsed));
+        card.el.classList.toggle('imminent', left < 3600);
+
+        if (card.shownReset !== raid.nextReset) {
+          const date = new Date(raid.nextReset * 1000);
+          card.time.dateTime = date.toISOString();
+          card.time.textContent = dateFormat.format(date);
+          card.shownReset = raid.nextReset;
+        }
+      }
+
+      // A lockout just reset: pick up the new saves once the server has written them.
+      if (rolledOver) {
+        scheduleRefresh(5000);
+        renderCalendar();
+      } else if (view === 'calendar' && calendar.todayKey !== todayKey()) {
+        renderCalendar(); // midnight passed in the chosen zone
+      } else if (Math.floor(now) % 30 === 0) {
+        // keep "in 3 hrs" fresh
+        renderLaunchInfo();
+        if (view === 'calendar') renderDetail();
+      }
+    }
+
+    /* ---------- Views ---------- */
+
+    const VIEW_KEY = 'raven-timers-view';
+    const viewBtns = [...document.querySelectorAll('.view-btn')];
+    const viewTimers = document.getElementById('view-timers');
+    const viewCalendar = document.getElementById('view-calendar');
+    let view = 'timers';
+
+    function setView(next, { remember = true } = {}) {
+      view = next === 'calendar' ? 'calendar' : 'timers';
+      for (const btn of viewBtns) btn.setAttribute('aria-pressed', String(btn.dataset.view === view));
+      viewTimers.hidden = view !== 'timers';
+      viewCalendar.hidden = view !== 'calendar';
+      const hash = view === 'calendar' ? '#calendar' : '';
+      if (location.hash !== hash) history.replaceState(null, '', hash || location.pathname + location.search);
+      if (remember) {
+        try { localStorage.setItem(VIEW_KEY, view); } catch { /* storage unavailable */ }
+      }
+      if (view === 'calendar') renderCalendar();
+    }
+
+    for (const btn of viewBtns) btn.addEventListener('click', () => setView(btn.dataset.view));
+    window.addEventListener('hashchange', () => setView(location.hash === '#calendar' ? 'calendar' : 'timers'));
+
+    /* ---------- Calendar ---------- */
+
+    // Each raid keeps the same colour in the legend, grid and day list.
+    const PALETTE = ['#e2b95e', '#5fb8a6', '#d4705e', '#9a8be0', '#6aa7e0', '#a3c464', '#e0904e', '#cf85b8', '#56c6d6', '#c9c9c9', '#e6d37a'];
+    const HIDDEN_KEY = 'raven-timers-hidden';
+    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const DOWS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const MAX_CHIPS = 4; // reset entries a day cell shows before "+N more"
+    const PHASE_FILTER = 'phases'; // legend id for the phase launch markers
+
+    /* ---------- Content roadmap (phases.json) ---------- */
+
+    // Launch dates and contents of each content phase. The page works without it.
+    let roadmap = null;
+    const roadmapReady = fetch('phases.json')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && Array.isArray(data.phases)) roadmap = data;
+      })
+      .catch((err) => console.warn('No phase roadmap:', err));
+
+    function phaseInfo(n) {
+      return roadmap ? roadmap.phases.find((p) => p.phase === n) || null : null;
+    }
+
+    function launchOf(phase) {
+      return Date.parse(phase.launch) / 1000;
+    }
+
+    // The next phase the realm hasn't opened yet.
+    function nextLaunch() {
+      if (!roadmap) return null;
+      return roadmap.phases
+        .filter((p) => (realmPhase == null ? launchOf(p) > serverNow() : p.phase > realmPhase))
+        .sort((a, b) => a.phase - b.phase)[0] || null;
+    }
+
+    // "Raids: Zul'Gurub, Emerald Sanctum" one group per line, for tooltips.
+    function phaseSummary(phase) {
+      return Object.entries(phase.content || {}).map(([group, items]) => `${group}: ${items.join(', ')}`).join('\n');
+    }
+
+    // The same, as markup for the day list.
+    function phaseContent(phase) {
+      const box = document.createElement('div');
+      box.className = 'phase-content';
+      for (const [group, items] of Object.entries(phase.content || {})) {
+        const p = document.createElement('p');
+        const b = document.createElement('b');
+        b.textContent = `${group}: `;
+        p.append(b, items.join(', '));
+        box.append(p);
+      }
+      if (phase.announcement) {
+        const a = document.createElement('a');
+        a.href = phase.announcement;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.textContent = 'Announcement';
+        box.append(a);
+      }
+      return box;
+    }
+
+    function eventName(e) {
+      return e.kind === 'phase' ? `Phase ${e.phase.phase}` : e.raid.name;
+    }
+
+    // "Opens Sat 19 December 2026, 17:00 · in 11 days" under each locked raid.
+    function renderLaunchInfo() {
+      const now = serverNow();
+      for (const card of cards) {
+        if (!card.launchEl) continue;
+        const at = launchOf(card.launch);
+        const time = document.createElement('time');
+        time.dateTime = new Date(at * 1000).toISOString();
+        time.textContent = launchFormat.format(new Date(at * 1000));
+        const rel = document.createElement('span');
+        rel.className = 'locked-rel';
+        if (at > now) {
+          rel.textContent = relative(at - now);
+          card.launchEl.replaceChildren('Opens ', time, rel);
+        } else {
+          rel.textContent = 'Opening soon';
+          card.launchEl.replaceChildren('Planned for ', time, rel);
+        }
+      }
+    }
+
+    const gridEl = document.getElementById('cal-grid');
+    const titleEl = document.getElementById('cal-title');
+    const legendEl = document.getElementById('cal-legend');
+    const detailEl = document.getElementById('cal-detail');
+    const todayBtn = document.getElementById('cal-today');
+    const detailDayFormat = new Intl.DateTimeFormat('en-GB', {
+      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+    });
+
+    const calendar = {
+      year: null,     // month on show
+      month: null,    // 0-11
+      selected: null, // 'YYYY-MM-DD'
+      todayKey: null,
+      touched: false, // the visitor picked a day or month
+      events: new Map(), // 'YYYY-MM-DD' -> [{ raid, color, at, state }]
+    };
+
+    let hidden = new Set();
+    try { hidden = new Set(JSON.parse(localStorage.getItem(HIDDEN_KEY)) || []); } catch { /* none hidden */ }
+
+    function colorOf(raid) {
+      const i = raids.indexOf(raid);
+      return PALETTE[(i < 0 ? 0 : i) % PALETTE.length];
+    }
+
+    // Raids that have a cycle we can put on a calendar.
+    function plottable() {
+      return raids.filter((r) => !r.locked && r.nextReset != null);
+    }
+
+    function keyOf(ts) {
+      const p = Object.fromEntries(dayKeyFormat.formatToParts(new Date(ts * 1000)).map((x) => [x.type, x.value]));
+      return `${p.year}-${p.month}-${p.day}`;
+    }
+
+    function todayKey() {
+      return keyOf(serverNow());
+    }
+
+    // Plain calendar arithmetic on 'YYYY-MM-DD' keys, independent of any time zone.
+    function parseKey(key) {
+      const [y, m, d] = key.split('-').map(Number);
+      return { y, m: m - 1, d };
+    }
+
+    function keyFromUTC(ms) {
+      return new Date(ms).toISOString().slice(0, 10);
+    }
+
+    function shiftKey(key, days) {
+      const { y, m, d } = parseKey(key);
+      return keyFromUTC(Date.UTC(y, m, d + days));
+    }
+
+    function relative(seconds) {
+      const abs = Math.abs(seconds);
+      const d = Math.floor(abs / DAY);
+      const h = Math.floor(abs % DAY / 3600);
+      const m = Math.floor(abs % 3600 / 60);
+      const parts = [];
+      if (d) parts.push(`${d} ${d === 1 ? 'day' : 'days'}`);
+      if (h && d < 3) parts.push(`${h} ${h === 1 ? 'hr' : 'hrs'}`);
+      if (!d && h < 3) parts.push(`${m} min`);
+      const text = parts.slice(0, 2).join(' ') || 'moments';
+      return seconds >= 0 ? `in ${text}` : `${text} ago`;
+    }
+
+    function renderLegend() {
+      // Raids by map id, plus one entry for the phase launch markers.
+      const entries = plottable().map((raid) => ({ id: raid.map, name: raid.name, color: colorOf(raid) }));
+      if (roadmap) entries.push({ id: PHASE_FILTER, name: 'Phase launches', color: 'var(--gold-hi)', phase: true });
+
+      legendEl.replaceChildren(...entries.map((entry) => {
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'legend-btn';
+        btn.style.setProperty('--c', entry.color);
+        btn.setAttribute('aria-pressed', String(!hidden.has(entry.id)));
+        btn.title = hidden.has(entry.id) ? `Show ${entry.name.toLowerCase()}` : `Hide ${entry.name.toLowerCase()}`;
+        const sw = document.createElement('span');
+        sw.className = entry.phase ? 'swatch phase' : 'swatch';
+        sw.setAttribute('aria-hidden', 'true');
+        btn.append(sw, entry.name);
+        btn.addEventListener('click', () => {
+          if (hidden.has(entry.id)) hidden.delete(entry.id);
+          else hidden.add(entry.id);
+          try { localStorage.setItem(HIDDEN_KEY, JSON.stringify([...hidden])); } catch { /* storage unavailable */ }
+          renderLegend();
+          renderCalendar();
+        });
+        li.append(btn);
+        return li;
+      }));
+      legendEl.hidden = entries.length < 2;
+    }
+
+    // Every reset that falls on the visible days, past ones projected backwards along the cycle.
+    function collectEvents(firstKey, lastKey) {
+      const events = new Map();
+      const a = parseKey(firstKey);
+      const b = parseKey(lastKey);
+      // Pad by two days so zones on either side of UTC still see their whole edge days.
+      const from = Date.UTC(a.y, a.m, a.d - 2) / 1000;
+      const to = Date.UTC(b.y, b.m, b.d + 3) / 1000;
+
+      for (const raid of plottable()) {
+        if (hidden.has(raid.map)) continue;
+        const period = raid.resetDays * DAY;
+        const color = colorOf(raid);
+        let at = raid.nextReset + Math.ceil((from - raid.nextReset) / period) * period;
+        for (; at < to; at += period) {
+          const key = keyOf(at);
+          if (key < firstKey || key > lastKey) continue;
+          const state = at < raid.nextReset ? 'done' : at === raid.nextReset ? 'next' : 'later';
+          if (!events.has(key)) events.set(key, []);
+          events.get(key).push({ kind: 'raid', raid, color, at, state });
+        }
+      }
+
+      if (roadmap && !hidden.has(PHASE_FILTER)) {
+        const now = serverNow();
+        for (const phase of roadmap.phases) {
+          const at = launchOf(phase);
+          const key = keyOf(at);
+          if (key < firstKey || key > lastKey) continue;
+          if (!events.has(key)) events.set(key, []);
+          // A phase counts as open once the realm reports it, not merely once its date passes.
+          const open = realmPhase != null ? phase.phase <= realmPhase : at <= now;
+          events.get(key).push({ kind: 'phase', phase, at, color: 'var(--gold-hi)', state: open ? 'done' : 'later' });
+        }
+      }
+      // Phase launches first, then resets by time and name.
+      const order = (e) => (e.kind === 'phase' ? 0 : 1);
+      for (const list of events.values()) {
+        list.sort((x, y) => order(x) - order(y) || x.at - y.at || eventName(x).localeCompare(eventName(y)));
+      }
+      return events;
+    }
+
+    function ensureMonth() {
+      const today = todayKey();
+      if (calendar.year == null) {
+        const { y, m } = parseKey(today);
+        calendar.year = y;
+        calendar.month = m;
+      }
+      if (!calendar.selected) calendar.selected = today;
+    }
+
+    function renderCalendar() {
+      if (view !== 'calendar' || !dayKeyFormat) return;
+      ensureMonth();
+
+      const { year, month } = calendar;
+      const today = todayKey();
+      calendar.todayKey = today;
+
+      const firstMs = Date.UTC(year, month, 1);
+      const lead = (new Date(firstMs).getUTCDay() + 6) % 7; // Monday-first weeks
+      const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+      const weeks = Math.ceil((lead + daysInMonth) / 7);
+      const firstKey = keyFromUTC(Date.UTC(year, month, 1 - lead));
+      const lastKey = shiftKey(firstKey, weeks * 7 - 1);
+
+      // Keep the selection on screen.
+      if (calendar.selected < firstKey || calendar.selected > lastKey) {
+        const { y, m } = parseKey(today);
+        calendar.selected = y === year && m === month ? today : keyFromUTC(firstMs);
+      }
+
+      calendar.events = collectEvents(firstKey, lastKey);
+
+      titleEl.textContent = `${MONTHS[month]} ${year}`;
+      const { y: ty, m: tm } = parseKey(today);
+      todayBtn.disabled = ty === year && tm === month && calendar.selected === today;
+
+      const cells = DOWS.map((name) => {
+        const el = document.createElement('div');
+        el.className = 'dow';
+        el.setAttribute('role', 'columnheader');
+        el.textContent = name;
+        return el;
+      });
+
+      for (let i = 0; i < weeks * 7; i++) {
+        const key = shiftKey(firstKey, i);
+        const { m, d } = parseKey(key);
+        const list = calendar.events.get(key) || [];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'day';
+        btn.dataset.key = key;
+        btn.setAttribute('role', 'gridcell');
+        btn.setAttribute('aria-selected', String(key === calendar.selected));
+        btn.tabIndex = key === calendar.selected ? 0 : -1;
+        if (m !== month) btn.classList.add('outside');
+        if (key < today) btn.classList.add('past');
+        if (key === today) {
+          btn.classList.add('today');
+          btn.setAttribute('aria-current', 'date');
+        }
+
+        const label = [detailDayFormat.format(new Date(Date.UTC(parseKey(key).y, m, d, 12)))];
+        if (list.length) label.push(list.map((e) => `${eventName(e)} ${e.kind === 'phase' ? 'opens' : 'resets'} ${clockFormat.format(new Date(e.at * 1000))}`).join(', '));
+        btn.setAttribute('aria-label', label.join('. '));
+        if (list.some((e) => e.kind === 'phase')) btn.classList.add('launch-day');
+
+        const num = document.createElement('span');
+        num.className = 'day-num';
+        num.textContent = d;
+        num.setAttribute('aria-hidden', 'true');
+
+        const evs = document.createElement('span');
+        evs.className = 'evs';
+        evs.setAttribute('aria-hidden', 'true');
+        // Phase launches always show. Busy days show the first few resets and a
+        // "+N more"; the day list below the calendar has them all.
+        const launches = list.filter((e) => e.kind === 'phase');
+        const resets = list.filter((e) => e.kind !== 'phase');
+        const shown = resets.length > MAX_CHIPS ? MAX_CHIPS - 1 : resets.length;
+        for (const e of launches) {
+          const ev = document.createElement('span');
+          ev.className = `ev phase ${e.state}`;
+          ev.style.setProperty('--c', e.color);
+          ev.title = `Phase ${e.phase.phase} opens ${clockFormat.format(new Date(e.at * 1000))}\n${phaseSummary(e.phase)}`;
+          const t = document.createElement('span');
+          t.className = 'ev-time';
+          t.textContent = clockFormat.format(new Date(e.at * 1000));
+          const n = document.createElement('span');
+          n.className = 'ev-name';
+          n.textContent = `Phase ${e.phase.phase} opens`;
+          ev.append(t, n);
+          evs.append(ev);
+        }
+        for (const [i, e] of resets.entries()) {
+          const ev = document.createElement('span');
+          ev.className = `ev ${e.state}${i >= shown ? ' overflow' : ''}`;
+          ev.style.setProperty('--c', e.color);
+          ev.title = `${e.raid.name} — ${clockFormat.format(new Date(e.at * 1000))}`;
+          const t = document.createElement('span');
+          t.className = 'ev-time';
+          t.textContent = clockFormat.format(new Date(e.at * 1000));
+          const n = document.createElement('span');
+          n.className = 'ev-name';
+          n.textContent = e.raid.name;
+          ev.append(t, n);
+          evs.append(ev);
+        }
+        if (shown < resets.length) {
+          const more = document.createElement('span');
+          more.className = 'ev-more';
+          more.textContent = `+${resets.length - shown} more`;
+          evs.append(more);
+        }
+
+        btn.append(num, evs);
+        cells.push(btn);
+      }
+
+      gridEl.replaceChildren(...cells);
+      renderDetail();
+    }
+
+    function renderDetail() {
+      if (!calendar.selected) return;
+      const key = calendar.selected;
+      const { y, m, d } = parseKey(key);
+      const list = calendar.events.get(key) || [];
+      const now = serverNow();
+
+      const title = document.createElement('h3');
+      title.className = 'detail-title';
+      title.textContent = detailDayFormat.format(new Date(Date.UTC(y, m, d, 12)))
+        + (key === calendar.todayKey ? ' · Today' : '');
+
+      if (!list.length) {
+        const p = document.createElement('p');
+        p.className = 'detail-empty';
+        const next = nextLaunch();
+        p.textContent = plottable().length ? 'No raid resets on this day.'
+          : next ? `No raids with an active reset cycle yet. Phase ${next.phase} opens ${launchFormat.format(new Date(launchOf(next) * 1000))}.`
+          : 'No raids with an active reset cycle yet.';
+        detailEl.replaceChildren(title, p);
+        return;
+      }
+
+      const ul = document.createElement('ul');
+      ul.className = 'detail-list';
+      for (const e of list) {
+        const li = document.createElement('li');
+        li.className = `detail-item ${e.state}${e.kind === 'phase' ? ' phase' : ''}`;
+        li.style.setProperty('--c', e.color);
+
+        const time = document.createElement('time');
+        time.className = 'detail-time';
+        time.dateTime = new Date(e.at * 1000).toISOString();
+        time.textContent = clockFormat.format(new Date(e.at * 1000));
+
+        const name = document.createElement('span');
+        name.className = 'detail-name';
+        const rel = document.createElement('span');
+        rel.className = 'detail-rel';
+
+        if (e.kind === 'phase') {
+          name.textContent = `Phase ${e.phase.phase} opens`;
+          rel.textContent = e.state === 'done' ? `Opened ${relative(e.at - now)}`
+            : e.at > now ? relative(e.at - now) : 'Opening soon';
+          li.append(time, name, rel, phaseContent(e.phase));
+        } else {
+          name.textContent = e.raid.players ? `${e.raid.name} (${e.raid.players})` : e.raid.name;
+          rel.textContent = e.state === 'next' ? `Next reset, ${relative(e.at - now)}` : relative(e.at - now);
+          li.append(time, name, rel);
+        }
+        ul.append(li);
+      }
+      detailEl.replaceChildren(title, ul);
+    }
+
+    function selectDay(key, { focus = false } = {}) {
+      calendar.touched = true;
+      calendar.selected = key;
+      const { y, m } = parseKey(key);
+      if (y !== calendar.year || m !== calendar.month) {
+        calendar.year = y;
+        calendar.month = m;
+      }
+      renderCalendar();
+      if (focus) gridEl.querySelector(`.day[data-key="${key}"]`)?.focus();
+    }
+
+    function shiftMonth(delta) {
+      calendar.touched = true;
+      const d = new Date(Date.UTC(calendar.year, calendar.month + delta, 1));
+      calendar.year = d.getUTCFullYear();
+      calendar.month = d.getUTCMonth();
+      const today = todayKey();
+      const { y, m } = parseKey(today);
+      calendar.selected = y === calendar.year && m === calendar.month ? today : keyFromUTC(d.getTime());
+      renderCalendar();
+    }
+
+    document.getElementById('cal-prev').addEventListener('click', () => shiftMonth(-1));
+    document.getElementById('cal-next').addEventListener('click', () => shiftMonth(1));
+    todayBtn.addEventListener('click', () => selectDay(todayKey(), { focus: true }));
+
+    gridEl.addEventListener('click', (event) => {
+      const day = event.target.closest('.day');
+      if (day) selectDay(day.dataset.key, { focus: true });
+    });
+
+    gridEl.addEventListener('keydown', (event) => {
+      const day = event.target.closest('.day');
+      if (!day) return;
+      const moves = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+      let next = null;
+      if (event.key in moves) next = shiftKey(day.dataset.key, moves[event.key]);
+      else if (event.key === 'PageUp' || event.key === 'PageDown') {
+        const { y, m, d } = parseKey(day.dataset.key);
+        const delta = event.key === 'PageUp' ? -1 : 1;
+        const last = new Date(Date.UTC(y, m + delta + 1, 0)).getUTCDate();
+        next = keyFromUTC(Date.UTC(y, m + delta, Math.min(d, last)));
+      } else if (event.key === 'Home') next = todayKey();
+      if (!next) return;
+      event.preventDefault();
+      selectDay(next, { focus: true });
+    });
+
+    /* ---------- Start ---------- */
+
+    let savedZone = null;
+    try { savedZone = localStorage.getItem(ZONE_KEY); } catch { /* storage unavailable */ }
+    applyZone(['Europe/Berlin', 'local', 'UTC'].includes(savedZone) ? savedZone : DEFAULT_ZONE);
+
+    let savedView = null;
+    try { savedView = localStorage.getItem(VIEW_KEY); } catch { /* storage unavailable */ }
+    setView(location.hash === '#calendar' ? 'calendar' : savedView || 'timers', { remember: false });
+
+    (function loop() {
+      tick();
+      setTimeout(loop, 1000 - (Date.now() % 1000));
+    })();
+
+    load();
+  </script>
+</body>
+</html>

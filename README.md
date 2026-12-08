@@ -1,0 +1,14 @@
+# RavenCraft raid reset timers
+
+Countdowns and a calendar of raid resets for the RavenCraft realm, with the content phase roadmap.
+
+- `index.html`, `phases.json`, `raven.jpg`: the site. Edit `phases.json` to change phase launch dates and contents.
+- `.github/workflows/pages.yml`: publishes to GitHub Pages on every push to `main` and every 10 minutes.
+  The realm API can't be read by other sites in the browser, so each run copies its current answer
+  into the site as `api/resets` (`dev/build_static.py`). The page rolls reset times forward on its own,
+  so countdowns stay right between copies.
+- `preview-live.bat` / `preview-sample.bat`: local preview with live or saved sample data, plus a panel
+  for previewing content phases 0-6 (`dev/serve.py`, `dev/overlay.js`). Needs Python 3.
+
+GitHub turns off scheduled workflows after 60 days without commits to the repository;
+re-enable it from the Actions tab if the data copy stops updating.

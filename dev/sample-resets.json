@@ -1,0 +1,138 @@
+{
+    "now": 1796664889,
+    "phase": 1,
+    "resets": [
+        {
+            "map": 409,
+            "name": "Molten Core",
+            "type": 2,
+            "players": 40,
+            "resetDays": 7,
+            "requiredPhase": 1,
+            "locked": false,
+            "nextReset": 1796788800,
+            "projected": false,
+            "activeInstances": 0
+        },
+        {
+            "map": 532,
+            "name": "Lower Karazhan Halls",
+            "type": 2,
+            "players": 10,
+            "resetDays": 5,
+            "requiredPhase": 1,
+            "locked": false,
+            "nextReset": 1797048000,
+            "projected": false,
+            "activeInstances": 0
+        },
+        {
+            "map": 249,
+            "name": "Onyxia's Lair",
+            "type": 2,
+            "players": 40,
+            "resetDays": 5,
+            "requiredPhase": 1,
+            "locked": false,
+            "nextReset": 1797048000,
+            "projected": false,
+            "activeInstances": 0
+        },
+        {
+            "map": 807,
+            "name": "Emerald Sanctum",
+            "type": 2,
+            "players": 40,
+            "resetDays": 7,
+            "requiredPhase": 2,
+            "locked": true,
+            "nextReset": null,
+            "projected": false,
+            "activeInstances": 0
+        },
+        {
+            "map": 309,
+            "name": "Zul'Gurub",
+            "type": 2,
+            "players": 20,
+            "resetDays": 3,
+            "requiredPhase": 2,
+            "locked": true,
+            "nextReset": null,
+            "projected": false,
+            "activeInstances": 0
+        },
+        {
+            "map": 469,
+            "name": "Blackwing Lair",
+            "type": 2,
+            "players": 40,
+            "resetDays": 7,
+            "requiredPhase": 3,
+            "locked": true,
+            "nextReset": null,
+            "projected": false,
+            "activeInstances": 0
+        },
+        {
+            "map": 531,
+            "name": "Ahn'Qiraj Temple",
+            "type": 2,
+            "players": 40,
+            "resetDays": 7,
+            "requiredPhase": 4,
+            "locked": true,
+            "nextReset": null,
+            "projected": false,
+            "activeInstances": 0
+        },
+        {
+            "map": 509,
+            "name": "Ruins of Ahn'Qiraj",
+            "type": 2,
+            "players": 20,
+            "resetDays": 3,
+            "requiredPhase": 4,
+            "locked": true,
+            "nextReset": null,
+            "projected": false,
+            "activeInstances": 0
+        },
+        {
+            "map": 819,
+            "name": "Timbermaw Hold",
+            "type": 2,
+            "players": 20,
+            "resetDays": 7,
+            "requiredPhase": 4,
+            "locked": true,
+            "nextReset": null,
+            "projected": false,
+            "activeInstances": 0
+        },
+        {
+            "map": 533,
+            "name": "Naxxramas",
+            "type": 2,
+            "players": 40,
+            "resetDays": 7,
+            "requiredPhase": 5,
+            "locked": true,
+            "nextReset": null,
+            "projected": false,
+            "activeInstances": 0
+        },
+        {
+            "map": 814,
+            "name": "Tower of Karazhan",
+            "type": 2,
+            "players": 40,
+            "resetDays": 7,
+            "requiredPhase": 6,
+            "locked": true,
+            "nextReset": null,
+            "projected": false,
+            "activeInstances": 0
+        }
+    ]
+}

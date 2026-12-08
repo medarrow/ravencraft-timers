@@ -1,0 +1,132 @@
+{
+  "_note": "Content roadmap shown on the timers page (locked raid cards and calendar) and used by dev/serve.py for phase previews. 'launch' is in UTC; the Discord announcements gave these times in US Central time. Which raids unlock is decided by each raid's requiredPhase in the API; the lists here are for display.",
+  "roadmap": "https://discord.com/channels/1521625362440786002/1521727343847276565/1577815193961103503",
+  "phases": [
+    {
+      "phase": 0,
+      "launch": "2026-08-22T16:00:00Z",
+      "announcement": "https://discord.com/channels/1521625362440786002/1521727343847276565/1557408823810199715",
+      "content": {
+        "Dungeons": [
+          "All Classic Dungeons",
+          "Frostmane Hollow",
+          "Windhorn Canyon",
+          "Dragonmaw Retreat",
+          "Hateforge Quarry",
+          "Karazhan Crypts",
+          "Crescent Grove",
+          "Gilneas City",
+          "Stormwind Vaults"
+        ],
+        "World bosses": [
+          "Concavius"
+        ],
+        "PvP": [
+          "Warsong Gulch",
+          "Alterac Valley"
+        ]
+      }
+    },
+    {
+      "phase": 1,
+      "launch": "2026-10-24T16:00:00Z",
+      "announcement": "https://discord.com/channels/1521625362440786002/1521727343847276565/1557408833607827549",
+      "content": {
+        "Raids": [
+          "Onyxia's Lair",
+          "Molten Core",
+          "Lower Karazhan"
+        ],
+        "World bosses": [
+          "Dark Reaver of Karazhan"
+        ],
+        "PvP": [
+          "Thorn Gorge",
+          "Arathi Basin",
+          "Ranked Arena"
+        ]
+      }
+    },
+    {
+      "phase": 2,
+      "launch": "2026-12-19T16:00:00Z",
+      "announcement": "https://discord.com/channels/1521625362440786002/1521727343847276565/1577814893074063432",
+      "content": {
+        "Raids": [
+          "Zul'Gurub",
+          "Emerald Sanctum"
+        ],
+        "World bosses": [
+          "Emeriss",
+          "Lethon",
+          "Taerar",
+          "Ysondre",
+          "Cla'ckora"
+        ]
+      }
+    },
+    {
+      "phase": 3,
+      "launch": "2027-02-20T17:00:00Z",
+      "announcement": "https://discord.com/channels/1521625362440786002/1521727343847276565/1577814929702920335",
+      "content": {
+        "Raids": [
+          "Blackwing Lair"
+        ],
+        "World bosses": [
+          "Azuregos",
+          "Lord Kazzak"
+        ],
+        "PvP": [
+          "Blood Ring",
+          "Honor Rewards",
+          "PvP Rewards"
+        ]
+      }
+    },
+    {
+      "phase": 4,
+      "launch": "2027-04-17T16:00:00Z",
+      "announcement": "https://discord.com/channels/1521625362440786002/1521727343847276565/1577815002876743702",
+      "content": {
+        "Raids": [
+          "Timbermaw Hold",
+          "Ruins of Ahn'Qiraj",
+          "Temple of Ahn'Qiraj"
+        ],
+        "World bosses": [
+          "Ostarius"
+        ],
+        "World event": [
+          "Ahn'Qiraj Opening"
+        ]
+      }
+    },
+    {
+      "phase": 5,
+      "launch": "2027-06-19T16:00:00Z",
+      "announcement": "https://discord.com/channels/1521625362440786002/1521727343847276565/1577815026583076908",
+      "content": {
+        "Raids": [
+          "Naxxramas"
+        ],
+        "World bosses": [
+          "Nerubian Overseer"
+        ],
+        "World event": [
+          "Shadow of The Scourge"
+        ]
+      }
+    },
+    {
+      "phase": 6,
+      "launch": "2027-08-21T16:00:00Z",
+      "announcement": "https://discord.com/channels/1521625362440786002/1521727343847276565/1577815059491455099",
+      "content": {
+        "Raids": [
+          "Tower of Karazhan & more..."
+        ]
+      }
+    }
+  ]
+}
