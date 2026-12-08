@@ -134,6 +134,90 @@
       background: var(--bg);
     }
 
+    /* Next content phase, above the views */
+
+    .next-phase {
+      position: relative;
+      margin: 0 0 26px;
+      padding: 22px 26px 20px;
+      border: 1px dashed rgba(214, 170, 82, 0.45);
+      border-radius: 6px;
+      background: linear-gradient(180deg, rgba(214, 170, 82, 0.06), var(--panel));
+      text-align: center;
+    }
+
+    .next-kicker {
+      margin: 0 0 6px;
+      font: 700 0.68rem/1 Cinzel, serif;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .next-title {
+      margin: 0;
+      font: 700 clamp(1.4rem, 3.6vw, 1.8rem)/1.2 Cinzel, serif;
+      letter-spacing: 0.04em;
+      background: linear-gradient(180deg, var(--gold-hi), var(--gold) 60%, #a5772f);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .next-when {
+      margin: 4px 0 0;
+      color: var(--muted);
+    }
+
+    .next-when time { color: var(--text); }
+
+    .next-phase .countdown {
+      max-width: 520px;
+      margin: 16px auto 18px;
+    }
+
+    .next-soon {
+      margin: 16px auto 18px;
+      color: var(--gold);
+      font-style: italic;
+    }
+
+    .next-groups {
+      list-style: none;
+      margin: 0;
+      padding: 16px 0 0;
+      border-top: 1px solid var(--line);
+      display: grid;
+      gap: 14px 20px;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+      text-align: left;
+    }
+
+    .next-groups h3 {
+      margin: 0 0 4px;
+      font: 700 0.7rem/1.2 Cinzel, serif;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .next-groups ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .next-groups li li { padding: 1px 0; }
+
+    .next-link {
+      display: inline-block;
+      margin-top: 14px;
+      color: var(--gold);
+      font-style: italic;
+    }
+
+    .next-link:hover { color: var(--gold-hi); }
+
     /* View switch */
 
     .views {
@@ -907,6 +991,7 @@
       body { font-size: 17px; }
       .brand img { width: 150px; }
       .raid, .raid.featured { padding: 18px 14px 16px; }
+      .next-phase { padding: 18px 14px 16px; }
       .countdown, .featured .countdown { gap: 6px; }
       .num { font-size: 1.6rem; }
       .lbl, .featured .lbl { letter-spacing: 0.12em; }
@@ -927,6 +1012,21 @@
     </header>
 
     <div class="divider" aria-hidden="true"><span></span></div>
+
+    <section id="next-phase" class="next-phase" aria-labelledby="next-phase-title" hidden>
+      <p class="next-kicker">Next content phase</p>
+      <h2 class="next-title" id="next-phase-title"></h2>
+      <p class="next-when"></p>
+      <div class="countdown">
+        <div class="unit"><span class="num" data-unit="d">0</span><span class="lbl">Days</span></div>
+        <div class="unit"><span class="num" data-unit="h">00</span><span class="lbl">Hours</span></div>
+        <div class="unit"><span class="num" data-unit="m">00</span><span class="lbl">Mins</span></div>
+        <div class="unit"><span class="num" data-unit="s">00</span><span class="lbl">Secs</span></div>
+      </div>
+      <p class="next-soon" hidden>Opening soon: the realm hasn&rsquo;t opened this phase yet.</p>
+      <ul class="next-groups"></ul>
+      <a class="next-link" target="_blank" rel="noopener" hidden>Announcement</a>
+    </section>
 
     <nav class="views" aria-label="View">
       <div class="views-inner">
@@ -1060,6 +1160,7 @@
       for (const card of cards) card.shownReset = null; // re-render the dates
       calendar.todayKey = null; // "today" may be a different date in the new zone
       renderLaunchInfo();
+      renderNextPhase();
       tick();
       renderCalendar();
     }
@@ -1193,6 +1294,7 @@
         };
       });
       renderLaunchInfo();
+      renderNextPhase();
       tick();
       // Until the visitor moves around the calendar, keep it on the realm's "today",
       // which is only known once the server clock has arrived.
@@ -1207,6 +1309,7 @@
     function tick() {
       const now = serverNow();
       let rolledOver = false;
+      tickNextPhase();
 
       for (const card of cards) {
         const { raid } = card;
@@ -1361,6 +1464,65 @@
           card.launchEl.replaceChildren('Planned for ', time, rel);
         }
       }
+    }
+
+    // Countdown to the next phase the realm hasn't opened, with its contents.
+    const nextEl = document.getElementById('next-phase');
+    const next = {
+      phase: null,
+      title: nextEl.querySelector('.next-title'),
+      when: nextEl.querySelector('.next-when'),
+      countdown: nextEl.querySelector('.countdown'),
+      soon: nextEl.querySelector('.next-soon'),
+      groups: nextEl.querySelector('.next-groups'),
+      link: nextEl.querySelector('.next-link'),
+      units: Object.fromEntries([...nextEl.querySelectorAll('[data-unit]')].map((n) => [n.dataset.unit, n])),
+    };
+
+    function renderNextPhase() {
+      const phase = nextLaunch();
+      next.phase = phase;
+      nextEl.hidden = !phase;
+      if (!phase) return;
+
+      const at = new Date(launchOf(phase) * 1000);
+      next.title.textContent = `Phase ${phase.phase}`;
+      const time = document.createElement('time');
+      time.dateTime = at.toISOString();
+      time.textContent = launchFormat.format(at);
+      next.when.replaceChildren('Opens ', time);
+
+      next.groups.replaceChildren(...Object.entries(phase.content || {}).map(([group, items]) => {
+        const li = document.createElement('li');
+        const h = document.createElement('h3');
+        h.textContent = group;
+        const ul = document.createElement('ul');
+        ul.append(...items.map((item) => {
+          const entry = document.createElement('li');
+          entry.textContent = item;
+          return entry;
+        }));
+        li.append(h, ul);
+        return li;
+      }));
+      next.groups.hidden = !next.groups.children.length;
+
+      next.link.hidden = !phase.announcement;
+      if (phase.announcement) next.link.href = phase.announcement;
+      tickNextPhase();
+    }
+
+    function tickNextPhase() {
+      if (!next.phase) return;
+      const left = Math.floor(launchOf(next.phase) - serverNow());
+      // Past the planned date but not opened by the realm yet.
+      next.countdown.hidden = left <= 0;
+      next.soon.hidden = left > 0;
+      if (left <= 0) return;
+      next.units.d.textContent = Math.floor(left / DAY);
+      next.units.h.textContent = String(Math.floor(left % DAY / 3600)).padStart(2, '0');
+      next.units.m.textContent = String(Math.floor(left % 3600 / 60)).padStart(2, '0');
+      next.units.s.textContent = String(left % 60).padStart(2, '0');
     }
 
     const gridEl = document.getElementById('cal-grid');

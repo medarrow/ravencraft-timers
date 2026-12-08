@@ -1,6 +1,6 @@
 # Publishes the timers page to GitHub Pages, with a fresh copy of the realm data.
 # The realm API can't be read from other sites in the browser, so the data is
-# copied into the site here: on every push to main, once an hour, and every
+# copied into the site here: on every push to main, once a day, and every
 # 10 minutes on the UTC day a phase launches.
 name: Publish to GitHub Pages
 
@@ -8,7 +8,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "7 * * * *"  # hourly; dev/schedule.py checks for this exact line
+    - cron: "15 4 * * *"  # daily, just after the 04:00 UTC reset; dev/schedule.py checks for this exact line
     # Generated from phases.json: after editing it, run python dev/schedule.py
     # launch days begin
     - cron: "*/10 * 19 12 *"  # phase 2, 2026-12-19

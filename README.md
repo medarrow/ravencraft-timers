@@ -4,7 +4,7 @@ Countdowns and a calendar of raid resets for the RavenCraft realm, with the cont
 
 - `index.html`, `phases.json`, `raven.jpg`: the site. Edit `phases.json` to change phase launch dates and contents,
   then run `python dev/schedule.py` so the publish schedule follows the new launch days.
-- `.github/workflows/pages.yml`: publishes to GitHub Pages on every push to `main`, once an hour,
+- `.github/workflows/pages.yml`: publishes to GitHub Pages on every push to `main`, once a day,
   and every 10 minutes on the UTC day a phase launches.
   The realm API can't be read by other sites in the browser, so each run copies its current answer
   into the site as `api/resets` (`dev/build_static.py`). The page rolls reset times forward on its own,

@@ -1,6 +1,6 @@
 """Keep the publish workflow's schedule in step with the phase roadmap.
 
-The realm data is copied once an hour, and every 10 minutes on the (UTC)
+The realm data is copied once a day, and every 10 minutes on the (UTC)
 day a phase launches. GitHub's cron has no year field, so the launch-day
 lines are written from phases.json, and each run also checks the date.
 
@@ -23,7 +23,7 @@ DEV = Path(__file__).resolve().parent
 ROOT = DEV.parent
 PHASES = ROOT / "phases.json"
 WORKFLOW = ROOT / ".github" / "workflows" / "pages.yml"
-HOURLY = "7 * * * *"  # must match the hourly line in pages.yml
+DAILY = "15 4 * * *"  # must match the daily line in pages.yml
 BEGIN = "# launch days begin"
 END = "# launch days end"
 
@@ -63,8 +63,8 @@ def gate(now):
     schedule = os.environ.get("SCHEDULE", "").strip()
     launch_days = {at.date() for _, at in launches()}
 
-    if event != "schedule" or schedule == HOURLY:
-        go, why = True, f"{event or 'manual'} run" if event != "schedule" else "hourly copy"
+    if event != "schedule" or schedule == DAILY:
+        go, why = True, f"{event or 'manual'} run" if event != "schedule" else "daily copy"
     else:
         go = now.date() in launch_days
         why = "phase launch day" if go else "not a phase launch day"
