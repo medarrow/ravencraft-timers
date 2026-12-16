@@ -1162,11 +1162,7 @@
     <div class="display-bar" id="display-bar">
       <label class="bar-item">
         <span class="bar-label">Times in</span>
-        <select id="bar-zone" class="bar-select">
-          <option value="Europe/Berlin">Central European Time</option>
-          <option value="local">Your time</option>
-          <option value="UTC">UTC</option>
-        </select>
+        <select id="bar-zone" class="bar-select"></select>
       </label>
       <div class="bar-item" role="group" aria-labelledby="bar-clock-label">
         <span class="bar-label" id="bar-clock-label">Clock</span>
@@ -1236,9 +1232,6 @@
     <footer>
       <label for="zone">Times are shown in</label>
       <select id="zone" class="zone" aria-label="Time zone for the reset times">
-        <option value="Europe/Berlin">Central European Time</option>
-        <option value="local">your local time</option>
-        <option value="UTC">UTC</option>
       </select>.<span id="phase"></span>
       <span id="updated"></span>
       <p class="prefs">
@@ -1338,8 +1331,74 @@
         : { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
     }
 
+    // Fixed UTC offsets offered under the named zones, in minutes (UTC itself is listed above them).
+    const OFFSETS = [
+      -720, -660, -600, -570, -540, -480, -420, -360, -300, -240, -210, -180, -120, -60,
+      60, 120, 180, 210, 240, 270, 300, 330, 345, 360, 390, 420, 480, 525, 540, 570, 600, 630, 660, 720, 765, 780, 840,
+    ];
+
+    // "+05:30" as a time zone needs a recent browser; whole hours also work as Etc/GMT zones.
+    const offsetZonesWork = (() => {
+      try { new Intl.DateTimeFormat('en-GB', { timeZone: '+05:30' }); return true; } catch { return false; }
+    })();
+
+    function offsetValue(minutes) {
+      const abs = Math.abs(minutes);
+      return `${minutes < 0 ? '-' : '+'}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`;
+    }
+
+    // "UTC+1", "UTC-9:30"
+    function offsetLabel(minutes) {
+      if (!minutes) return 'UTC';
+      const abs = Math.abs(minutes);
+      return `UTC${minutes < 0 ? '-' : '+'}${Math.floor(abs / 60)}${abs % 60 ? `:${String(abs % 60).padStart(2, '0')}` : ''}`;
+    }
+
     function zoneId(choice) {
-      return choice === 'local' ? localZone : choice;
+      if (choice === 'local') return localZone;
+      const m = /^([+-])(\d\d):(\d\d)$/.exec(choice || '');
+      if (!m) return choice;
+      if (offsetZonesWork) return choice;
+      // Etc/GMT signs are reversed: Etc/GMT-5 is UTC+5.
+      return m[3] === '00' ? `Etc/GMT${m[1] === '+' ? '-' : '+'}${Number(m[2])}` : null;
+    }
+
+    // Current offset of a zone from UTC, in minutes.
+    function zoneOffset(zone) {
+      const name = zoneName(zone, 'longOffset'); // "GMT+01:00", or "GMT" for UTC itself
+      const m = /([+-])(\d\d):?(\d\d)?/.exec(name);
+      return m ? (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3] || 0)) : 0;
+    }
+
+    // Both zone pickers: server time, the visitor's time, UTC, then every fixed offset.
+    function fillZoneOptions() {
+      const serverAbbr = zoneName(DEFAULT_ZONE, 'short'); // CET or CEST
+      // "CST" reads better than "GMT-6"; US English knows more of these short names.
+      const localAbbr = [new Intl.DateTimeFormat('en-US', { timeZone: localZone, timeZoneName: 'short' })
+        .formatToParts(new Date()).find((part) => part.type === 'timeZoneName')?.value, zoneName(localZone, 'short')]
+        .find((name) => name && !/^(GMT|UTC)([+-]|$)/.test(name));
+      const entries = [
+        [DEFAULT_ZONE, `Server Time${serverAbbr ? ` (${serverAbbr})` : ''} ${offsetLabel(zoneOffset(DEFAULT_ZONE))}`],
+        ['local', `Your time${localAbbr ? ` (${localAbbr})` : ''} ${offsetLabel(zoneOffset(localZone))}`],
+        ['UTC', 'UTC'],
+        null, // divider
+        ...OFFSETS.filter((min) => zoneId(offsetValue(min))).map((min) => [offsetValue(min), offsetLabel(min)]),
+      ];
+      for (const select of [zoneEl, barZoneEl]) {
+        const value = select.value;
+        select.replaceChildren(...entries.map((entry) => {
+          const option = document.createElement('option');
+          if (!entry) {
+            option.disabled = true;
+            option.textContent = '──────────';
+            option.setAttribute('aria-hidden', 'true');
+          } else {
+            [option.value, option.textContent] = entry;
+          }
+          return option;
+        }));
+        if (value) select.value = value;
+      }
     }
 
     function zoneName(zone, style) {
@@ -1352,16 +1411,10 @@
       }
     }
 
-    // "Central European Time (CET)", named from the zone itself.
-    function zoneLabel(zone) {
-      const generic = zoneName(zone, 'longGeneric') || zone.replace(/_/g, ' ');
-      const abbr = zoneName(zone, 'short');
-      return abbr && abbr !== generic ? `${generic} (${abbr})` : generic;
-    }
-
     function applyZone(choice) {
       let zone = zoneId(choice);
       try {
+        if (!zone) throw new RangeError('unsupported offset');
         new Intl.DateTimeFormat('en-GB', { timeZone: zone });
       } catch {
         choice = DEFAULT_ZONE;
@@ -1378,16 +1431,9 @@
         weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', ...hourOptions(), timeZone: zone,
       });
 
+      fillZoneOptions(); // labels follow daylight saving (CET/CEST)
       zoneEl.value = choice;
-      zoneEl.querySelector('option[value="local"]').textContent = `your local time (${localZone.replace(/_/g, ' ')})`;
-      zoneEl.querySelector(`option[value="${DEFAULT_ZONE}"]`).textContent = zoneLabel(DEFAULT_ZONE);
       barZoneEl.value = choice;
-      // "CST" reads better than "GMT-6"; US English knows more of these short names.
-      const localAbbr = [new Intl.DateTimeFormat('en-US', { timeZone: localZone, timeZoneName: 'short' })
-        .formatToParts(new Date()).find((part) => part.type === 'timeZoneName')?.value, zoneName(localZone, 'short')]
-        .find((name) => name && !/^(GMT|UTC)[+-]/.test(name)) || zoneName(localZone, 'short');
-      barZoneEl.querySelector('option[value="local"]').textContent = localAbbr ? `Your time (${localAbbr})` : 'Your time';
-      barZoneEl.querySelector(`option[value="${DEFAULT_ZONE}"]`).textContent = zoneLabel(DEFAULT_ZONE);
 
       for (const card of cards) card.shownReset = null; // re-render the dates
       calendar.todayKey = null; // "today" may be a different date in the new zone
@@ -2189,7 +2235,9 @@
 
     let savedZone = null;
     try { savedZone = localStorage.getItem(ZONE_KEY); } catch { /* storage unavailable */ }
-    applyZone(['Europe/Berlin', 'local', 'UTC'].includes(savedZone) ? savedZone : DEFAULT_ZONE);
+    const savedOk = savedZone && (['Europe/Berlin', 'local', 'UTC'].includes(savedZone)
+      || OFFSETS.some((min) => offsetValue(min) === savedZone));
+    applyZone(savedOk ? savedZone : DEFAULT_ZONE);
 
     let savedView = null;
     try { savedView = localStorage.getItem(VIEW_KEY); } catch { /* storage unavailable */ }
