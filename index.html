@@ -323,6 +323,88 @@
       box-shadow: inset 0 0 0 1px var(--line-strong);
     }
 
+    /* Time display controls, under the view switch (also in the footer) */
+
+    .display-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 10px 22px;
+      margin: -6px 0 24px;
+    }
+
+    .display-bar:not(.show-week) .bar-week { display: none; }
+
+    .bar-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bar-label {
+      font: 500 0.72rem/1 Cinzel, serif;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .bar-select {
+      appearance: none;
+      -webkit-appearance: none;
+      margin: 0;
+      padding: 5px 30px 5px 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background:
+        linear-gradient(45deg, transparent 50%, var(--gold) 50%) right 16px top 52% / 5px 5px no-repeat,
+        linear-gradient(-45deg, transparent 50%, var(--gold) 50%) right 12px top 52% / 5px 5px no-repeat,
+        var(--panel);
+      font: italic 1.02rem/1.4 "EB Garamond", Georgia, serif;
+      color: var(--gold-hi);
+      cursor: pointer;
+    }
+
+    .bar-select:hover { border-color: var(--line-strong); }
+
+    .bar-select:focus-visible,
+    .seg-btn:focus-visible {
+      outline: 1px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    .bar-select option { background: var(--panel); color: var(--text); font-style: normal; }
+
+    .seg {
+      display: inline-flex;
+      padding: 2px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--panel);
+    }
+
+    .seg-btn {
+      appearance: none;
+      margin: 0;
+      padding: 5px 14px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      font: 500 0.8rem/1.4 Cinzel, serif;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 0.25s, background 0.25s;
+    }
+
+    .seg-btn:hover { color: var(--gold-hi); }
+
+    .seg-btn[aria-pressed="true"] {
+      background: linear-gradient(180deg, #2a2112, #1a140b);
+      color: var(--gold-hi);
+      box-shadow: inset 0 0 0 1px var(--line-strong);
+    }
+
     /* Raid cards */
 
     .raids {
@@ -1077,6 +1159,31 @@
 
     <div class="divider" aria-hidden="true"><span></span></div>
 
+    <div class="display-bar" id="display-bar">
+      <label class="bar-item">
+        <span class="bar-label">Times in</span>
+        <select id="bar-zone" class="bar-select">
+          <option value="Europe/Berlin">Central European Time</option>
+          <option value="local">Your time</option>
+          <option value="UTC">UTC</option>
+        </select>
+      </label>
+      <div class="bar-item" role="group" aria-labelledby="bar-clock-label">
+        <span class="bar-label" id="bar-clock-label">Clock</span>
+        <div class="seg">
+          <button type="button" class="seg-btn" data-clock="12" aria-pressed="false">12h</button>
+          <button type="button" class="seg-btn" data-clock="24" aria-pressed="false">24h</button>
+        </div>
+      </div>
+      <div class="bar-item bar-week" role="group" aria-labelledby="bar-week-label">
+        <span class="bar-label" id="bar-week-label">Week starts</span>
+        <div class="seg">
+          <button type="button" class="seg-btn" data-week="0" aria-pressed="false">Sun</button>
+          <button type="button" class="seg-btn" data-week="1" aria-pressed="false">Mon</button>
+        </div>
+      </div>
+    </div>
+
     <section id="next-phase" class="next-phase" aria-labelledby="next-phase-title" hidden>
       <p class="next-kicker">Next content phase</p>
       <h2 class="next-title" id="next-phase-title"></h2>
@@ -1101,6 +1208,7 @@
         <button type="button" class="view-btn" data-view="calendar" aria-pressed="false">Calendar</button>
       </div>
     </nav>
+
 
     <p id="status" class="status" role="status">Consulting the ravens&hellip;</p>
 
@@ -1191,18 +1299,37 @@
     let dayKeyFormat; // calendar date of an instant, in the chosen zone
     let launchFormat; // phase launch dates
 
-    // Display preferences from the footer, remembered like the zone.
+    // Display preferences, set from the bar under the view switch or from the footer;
+    // both stay in step and the choice is remembered like the zone.
     const CLOCK_KEY = 'raven-timers-clock';
     const WEEK_KEY = 'raven-timers-week-start';
     const clockEl = document.getElementById('clock');
     const weekEl = document.getElementById('week-start');
-    const prefs = { hour12: false, weekStart: 1 }; // weekStart: 0 Sunday, 1 Monday
+    const barEl = document.getElementById('display-bar');
+    const barZoneEl = document.getElementById('bar-zone');
+    const clockBtns = [...document.querySelectorAll('[data-clock]')];
+    const weekBtns = [...document.querySelectorAll('[data-week]')];
+
+    // US visitors start with a 12-hour clock and Sunday-first weeks. Judged by the
+    // device's time zone, falling back to the browser language when there is none.
+    const US_ZONE = /^(America\/(New_York|Detroit|Chicago|Denver|Boise|Phoenix|Los_Angeles|Anchorage|Juneau|Sitka|Metlakatla|Yakutat|Nome|Adak|Menominee|Indianapolis|Louisville|Indiana\/\w+|Kentucky\/\w+|North_Dakota\/\w+)|Pacific\/Honolulu|US\/\w+)$/;
+    const inUS = localZone === 'UTC' ? /-US$/i.test(navigator.language || '') : US_ZONE.test(localZone);
+
+    const prefs = { hour12: inUS, weekStart: inUS ? 0 : 1 }; // weekStart: 0 Sunday, 1 Monday
     try {
-      prefs.hour12 = localStorage.getItem(CLOCK_KEY) === '12';
-      prefs.weekStart = localStorage.getItem(WEEK_KEY) === '0' ? 0 : 1;
+      const clock = localStorage.getItem(CLOCK_KEY);
+      const week = localStorage.getItem(WEEK_KEY);
+      if (clock === '12' || clock === '24') prefs.hour12 = clock === '12';
+      if (week === '0' || week === '1') prefs.weekStart = Number(week);
     } catch { /* storage unavailable */ }
-    clockEl.value = prefs.hour12 ? '12' : '24';
-    weekEl.value = String(prefs.weekStart);
+
+    function syncPrefControls() {
+      clockEl.value = prefs.hour12 ? '12' : '24';
+      weekEl.value = String(prefs.weekStart);
+      for (const btn of clockBtns) btn.setAttribute('aria-pressed', String((btn.dataset.clock === '12') === prefs.hour12));
+      for (const btn of weekBtns) btn.setAttribute('aria-pressed', String(Number(btn.dataset.week) === prefs.weekStart));
+    }
+    syncPrefControls();
 
     // "17:00" or "5:00 pm"
     function hourOptions() {
@@ -1254,6 +1381,13 @@
       zoneEl.value = choice;
       zoneEl.querySelector('option[value="local"]').textContent = `your local time (${localZone.replace(/_/g, ' ')})`;
       zoneEl.querySelector(`option[value="${DEFAULT_ZONE}"]`).textContent = zoneLabel(DEFAULT_ZONE);
+      barZoneEl.value = choice;
+      // "CST" reads better than "GMT-6"; US English knows more of these short names.
+      const localAbbr = [new Intl.DateTimeFormat('en-US', { timeZone: localZone, timeZoneName: 'short' })
+        .formatToParts(new Date()).find((part) => part.type === 'timeZoneName')?.value, zoneName(localZone, 'short')]
+        .find((name) => name && !/^(GMT|UTC)[+-]/.test(name)) || zoneName(localZone, 'short');
+      barZoneEl.querySelector('option[value="local"]').textContent = localAbbr ? `Your time (${localAbbr})` : 'Your time';
+      barZoneEl.querySelector(`option[value="${DEFAULT_ZONE}"]`).textContent = zoneLabel(DEFAULT_ZONE);
 
       for (const card of cards) card.shownReset = null; // re-render the dates
       calendar.todayKey = null; // "today" may be a different date in the new zone
@@ -1263,22 +1397,31 @@
       renderCalendar();
     }
 
-    zoneEl.addEventListener('change', () => {
-      applyZone(zoneEl.value);
+    function setZone(choice) {
+      applyZone(choice);
       try { localStorage.setItem(ZONE_KEY, zoneEl.value); } catch { /* storage unavailable */ }
-    });
+    }
 
-    clockEl.addEventListener('change', () => {
-      prefs.hour12 = clockEl.value === '12';
+    function setClock(hour12) {
+      prefs.hour12 = hour12;
+      syncPrefControls();
       applyZone(zoneEl.value);
-      try { localStorage.setItem(CLOCK_KEY, clockEl.value); } catch { /* storage unavailable */ }
-    });
+      try { localStorage.setItem(CLOCK_KEY, hour12 ? '12' : '24'); } catch { /* storage unavailable */ }
+    }
 
-    weekEl.addEventListener('change', () => {
-      prefs.weekStart = weekEl.value === '0' ? 0 : 1;
+    function setWeekStart(weekStart) {
+      prefs.weekStart = weekStart;
+      syncPrefControls();
       renderCalendar();
-      try { localStorage.setItem(WEEK_KEY, weekEl.value); } catch { /* storage unavailable */ }
-    });
+      try { localStorage.setItem(WEEK_KEY, String(weekStart)); } catch { /* storage unavailable */ }
+    }
+
+    zoneEl.addEventListener('change', () => setZone(zoneEl.value));
+    barZoneEl.addEventListener('change', () => setZone(barZoneEl.value));
+    clockEl.addEventListener('change', () => setClock(clockEl.value === '12'));
+    weekEl.addEventListener('change', () => setWeekStart(Number(weekEl.value)));
+    for (const btn of clockBtns) btn.addEventListener('click', () => setClock(btn.dataset.clock === '12'));
+    for (const btn of weekBtns) btn.addEventListener('click', () => setWeekStart(Number(btn.dataset.week)));
 
     let cards = [];
     let raids = [];
@@ -1476,6 +1619,7 @@
       for (const btn of viewBtns) btn.setAttribute('aria-pressed', String(btn.dataset.view === view));
       viewTimers.hidden = view !== 'timers';
       viewCalendar.hidden = view !== 'calendar';
+      barEl.classList.toggle('show-week', view === 'calendar'); // week start only matters in the calendar
       const hash = view === 'calendar' ? '#calendar' : '';
       if (location.hash !== hash) history.replaceState(null, '', hash || location.pathname + location.search);
       if (remember) {
