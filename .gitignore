@@ -2,3 +2,4 @@ _site/
 __pycache__/
 .claude/
 index.original.html
+.scratchpad/

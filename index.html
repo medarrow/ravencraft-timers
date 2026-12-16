@@ -985,6 +985,9 @@
       color: var(--muted);
     }
 
+    .prefs { margin: 6px 0 0; }
+    .prefs-sep { margin: 0 8px; color: var(--gold-lo); }
+
     /* The time-zone picker reads as a link until you click it */
 
     .zone {
@@ -1130,6 +1133,17 @@
         <option value="UTC">UTC</option>
       </select>.<span id="phase"></span>
       <span id="updated"></span>
+      <p class="prefs">
+        <label for="clock">Clock:</label>
+        <select id="clock" class="zone">
+          <option value="24">24-hour</option>
+          <option value="12">12-hour (am/pm)</option>
+        </select><span class="prefs-sep" aria-hidden="true">&middot;</span><label for="week-start">Weeks start on</label>
+        <select id="week-start" class="zone">
+          <option value="1">Monday</option>
+          <option value="0">Sunday</option>
+        </select>
+      </p>
     </footer>
   </main>
 
@@ -1177,6 +1191,26 @@
     let dayKeyFormat; // calendar date of an instant, in the chosen zone
     let launchFormat; // phase launch dates
 
+    // Display preferences from the footer, remembered like the zone.
+    const CLOCK_KEY = 'raven-timers-clock';
+    const WEEK_KEY = 'raven-timers-week-start';
+    const clockEl = document.getElementById('clock');
+    const weekEl = document.getElementById('week-start');
+    const prefs = { hour12: false, weekStart: 1 }; // weekStart: 0 Sunday, 1 Monday
+    try {
+      prefs.hour12 = localStorage.getItem(CLOCK_KEY) === '12';
+      prefs.weekStart = localStorage.getItem(WEEK_KEY) === '0' ? 0 : 1;
+    } catch { /* storage unavailable */ }
+    clockEl.value = prefs.hour12 ? '12' : '24';
+    weekEl.value = String(prefs.weekStart);
+
+    // "17:00" or "5:00 pm"
+    function hourOptions() {
+      return prefs.hour12
+        ? { hour: 'numeric', minute: '2-digit', hourCycle: 'h12' }
+        : { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
+    }
+
     function zoneId(choice) {
       return choice === 'local' ? localZone : choice;
     }
@@ -1207,14 +1241,14 @@
         zone = DEFAULT_ZONE;
       }
       dateFormat = new Intl.DateTimeFormat('en-GB', {
-        weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: zone,
+        weekday: 'long', day: 'numeric', month: 'long', ...hourOptions(), timeZone: zone,
       });
-      clockFormat = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: zone });
+      clockFormat = new Intl.DateTimeFormat('en-GB', { ...hourOptions(), timeZone: zone });
       dayKeyFormat = new Intl.DateTimeFormat('en-GB', {
         year: 'numeric', month: '2-digit', day: '2-digit', timeZone: zone,
       });
       launchFormat = new Intl.DateTimeFormat('en-GB', {
-        weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: zone,
+        weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', ...hourOptions(), timeZone: zone,
       });
 
       zoneEl.value = choice;
@@ -1232,6 +1266,18 @@
     zoneEl.addEventListener('change', () => {
       applyZone(zoneEl.value);
       try { localStorage.setItem(ZONE_KEY, zoneEl.value); } catch { /* storage unavailable */ }
+    });
+
+    clockEl.addEventListener('change', () => {
+      prefs.hour12 = clockEl.value === '12';
+      applyZone(zoneEl.value);
+      try { localStorage.setItem(CLOCK_KEY, clockEl.value); } catch { /* storage unavailable */ }
+    });
+
+    weekEl.addEventListener('change', () => {
+      prefs.weekStart = weekEl.value === '0' ? 0 : 1;
+      renderCalendar();
+      try { localStorage.setItem(WEEK_KEY, weekEl.value); } catch { /* storage unavailable */ }
     });
 
     let cards = [];
@@ -1447,7 +1493,7 @@
     const PALETTE = ['#e2b95e', '#5fb8a6', '#d4705e', '#9a8be0', '#6aa7e0', '#a3c464', '#e0904e', '#cf85b8', '#56c6d6', '#c9c9c9', '#e6d37a'];
     const HIDDEN_KEY = 'raven-timers-hidden';
     const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-    const DOWS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const DOWS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']; // by getUTCDay()
     const MAX_CHIPS = 4; // reset entries a day cell shows before "+N more"
     const PHASE_FILTER = 'phases'; // legend id for the phase launch markers
 
@@ -1785,7 +1831,7 @@
       calendar.todayKey = today;
 
       const firstMs = Date.UTC(year, month, 1);
-      const lead = (new Date(firstMs).getUTCDay() + 6) % 7; // Monday-first weeks
+      const lead = (new Date(firstMs).getUTCDay() - prefs.weekStart + 7) % 7; // days shown before the 1st
       const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
       const weeks = Math.ceil((lead + daysInMonth) / 7);
       const firstKey = keyFromUTC(Date.UTC(year, month, 1 - lead));
@@ -1803,7 +1849,8 @@
       const { y: ty, m: tm } = parseKey(today);
       todayBtn.disabled = ty === year && tm === month && calendar.selected === today;
 
-      const cells = DOWS.map((name) => {
+      const order = [...DOWS.slice(prefs.weekStart), ...DOWS.slice(0, prefs.weekStart)];
+      const cells = order.map((name) => {
         const el = document.createElement('div');
         el.className = 'dow';
         el.setAttribute('role', 'columnheader');
