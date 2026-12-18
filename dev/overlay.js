@@ -134,7 +134,7 @@
     const phase = config.phases.find((p) => p.phase === current);
     if (!phase) {
       infoEl.innerHTML = '<p class="note">Showing what the realm reports right now. Pick a phase to see the page as it would look then.</p>';
-      if (config.roadmap) {
+      if (config.roadmap && config.showAnnouncements !== false) {
         const link = document.createElement('a');
         link.href = config.roadmap;
         link.target = '_blank';
@@ -164,7 +164,7 @@
         ? 'The page clock starts 5 minutes after launch and keeps running. Newly opened raids get a projected reset cycle.'
         : 'Raids up to this phase are open, at today’s date. Newly opened raids get a projected reset cycle.';
       infoEl.append(note);
-      if (phase.announcement) {
+      if (phase.announcement && config.showAnnouncements !== false) {
         const link = document.createElement('a');
         link.href = phase.announcement;
         link.target = '_blank';

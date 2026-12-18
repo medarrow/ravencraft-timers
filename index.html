@@ -1936,15 +1936,20 @@
         items.forEach((item, i) => p.append(...(i ? [', '] : []), itemNode(item)));
         box.append(p);
       }
-      if (phase.announcement) {
+      if (announcementOf(phase)) {
         const a = document.createElement('a');
-        a.href = phase.announcement;
+        a.href = announcementOf(phase);
         a.target = '_blank';
         a.rel = 'noopener';
         a.textContent = 'Announcement';
         box.append(a);
       }
       return box;
+    }
+
+    // The Discord link for a phase, unless phases.json turns the links off (showAnnouncements: false).
+    function announcementOf(phase) {
+      return roadmap && roadmap.showAnnouncements !== false ? phase.announcement || null : null;
     }
 
     function eventName(e) {
@@ -2024,8 +2029,8 @@
       next.summaryTitle.textContent = `What's in Phase ${phase.phase}`;
       next.summaryGroups.textContent = groups.map(([group, items]) => `${items.length} ${group.toLowerCase()}`).join(' · ');
 
-      next.link.hidden = !phase.announcement;
-      if (phase.announcement) next.link.href = phase.announcement;
+      next.link.hidden = !announcementOf(phase);
+      if (announcementOf(phase)) next.link.href = announcementOf(phase);
       tickNextPhase();
     }
 
