@@ -11,6 +11,10 @@ Countdowns and a calendar of raid resets for the RavenCraft realm, with the cont
   so countdowns stay right between copies.
 - `preview-live.bat` / `preview-sample.bat`: local preview with live or saved sample data, plus a panel
   for previewing content phases 0-6 (`dev/serve.py`, `dev/overlay.js`). Needs Python 3.
+- Add `?fanfare` to the page address (also on the published site) to preview the phase launch
+  celebration; `?fanfare=3` shows it for phase 3. The preview doesn't change the visitor's hide setting.
+- The realm can report a new phase before it really opens, so the page keeps that phase's raids
+  locked until the launch time in `phases.json`.
 
 GitHub turns off scheduled workflows after 60 days without commits to the repository;
 re-enable it from the Actions tab if the data copy stops updating.

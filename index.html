@@ -1656,7 +1656,9 @@
 
     let cards = [];
     let raids = [];
-    let realmPhase = null; // content phase the realm reports
+    let realmPhase = null; // content phase the realm reports, held back to the roadmap's schedule
+    let lastData = null; // the latest realm answer, as it came
+    let scheduleShown; // scheduledPhase() when the page last drew the raids
     let clockOffset = 0; // server clock minus this device's clock, in seconds
     let refreshTimer = null;
 
@@ -1695,17 +1697,11 @@
         // A static copy of the realm data (the GitHub Pages build) is marked `snapshot`.
         // Its `now` is when the copy was taken, so this device's clock is used instead.
         clockOffset = data.snapshot ? 0 : data.now - Date.now() / 1000;
-        realmPhase = data.phase ?? null;
         await roadmapReady; // launch dates for the locked cards, when available
-        render(data.resets);
+        lastData = data;
+        applyRealm();
         // A copy's age isn't shown: the countdowns are right either way.
         updatedEl.textContent = data.snapshot ? '' : `Last checked ${clockFormat.format(new Date())}.`;
-
-        phaseEl.textContent = data.phase != null ? ` Content phase ${data.phase}.` : '';
-
-        if (data.resets.length) statusEl.hidden = true;
-        else if (data.phase != null) showStatus(`No raids are open yet in content phase ${data.phase}. The ravens will return when the gates open.`);
-        else showStatus('No raids with a reset cycle were found in map_addon.');
       } catch (err) {
         console.error(err);
         showStatus(cards.length
@@ -1713,6 +1709,42 @@
           : 'Could not reach the realm database. Retrying shortly.', true);
       }
       scheduleRefresh(REFRESH_MS);
+    }
+
+    // The highest phase whose planned launch has passed, or null without a roadmap.
+    function scheduledPhase() {
+      if (!roadmap) return null;
+      const now = serverNow();
+      let phase = -1;
+      for (const p of roadmap.phases) if (launchOf(p) <= now && p.phase > phase) phase = p.phase;
+      return phase;
+    }
+
+    // Draw the latest realm answer. The realm can switch to a new phase in its data before
+    // the phase really opens (phase 2 showed up hours early), so until a phase's planned
+    // launch its raids stay locked here. A realm that is late keeps its raids locked.
+    function applyRealm() {
+      const data = lastData;
+      // The local preview's "today" mode opens phases ahead of their dates on purpose.
+      const schedule = data.preview?.clock === 'today' ? null : scheduledPhase();
+      scheduleShown = scheduledPhase();
+      realmPhase = data.phase ?? null;
+      if (realmPhase != null && schedule != null && realmPhase > schedule) realmPhase = schedule;
+
+      const resets = data.resets
+        .map((r) => (realmPhase != null && !r.locked && r.requiredPhase > realmPhase
+          ? { ...r, locked: true, nextReset: null, projected: false, activeInstances: 0 }
+          : { ...r }))
+        // Open raids first, as the realm orders them, then locked raids by phase.
+        .map((r, i) => [r, i])
+        .sort(([a, i], [b, j]) => (a.locked - b.locked) || (a.locked && b.locked ? a.requiredPhase - b.requiredPhase : 0) || i - j)
+        .map(([r]) => r);
+      render(resets);
+
+      phaseEl.textContent = realmPhase != null ? ` Content phase ${realmPhase}.` : '';
+      if (resets.length) statusEl.hidden = true;
+      else if (realmPhase != null) showStatus(`No raids are open yet in content phase ${realmPhase}. The ravens will return when the gates open.`);
+      else showStatus('No raids with a reset cycle were found in map_addon.');
     }
 
     function render(resets) {
@@ -1792,6 +1824,11 @@
     }
 
     function tick() {
+      // A phase's planned launch just passed: open its raids, if the realm has.
+      if (lastData && scheduledPhase() !== scheduleShown) {
+        applyRealm(); // draws and ticks
+        return;
+      }
       const now = serverNow();
       let rolledOver = false;
       tickNextPhase();
@@ -2102,8 +2139,24 @@
       fanfareShown: false,
     };
 
+    // `?fanfare` in the address previews the celebration: `?fanfare=3` for phase 3, or bare
+    // for the phase being celebrated now, else the next one. Ignores dates and the hide button.
+    const FANFARE_PREVIEW = (() => {
+      const value = new URLSearchParams(location.search).get('fanfare');
+      if (value === null) return null;
+      return /^\d+$/.test(value) ? Number(value) : 'auto';
+    })();
+
     function celebratedPhase() {
       if (!roadmap) return null;
+      if (FANFARE_PREVIEW != null) {
+        if (FANFARE_PREVIEW !== 'auto') return phaseInfo(FANFARE_PREVIEW) || null;
+        return realCelebratedPhase() || nextLaunch() || roadmap.phases[roadmap.phases.length - 1] || null;
+      }
+      return realCelebratedPhase();
+    }
+
+    function realCelebratedPhase() {
       const now = serverNow();
       let hidden = -1;
       try { hidden = Number(localStorage.getItem(FANFARE_KEY) ?? -1); } catch { /* storage unavailable */ }
@@ -2129,13 +2182,14 @@
       time.textContent = launchFormat.format(at);
       launch.rel = document.createElement('span');
       launch.rel.className = 'launch-rel';
-      launch.when.replaceChildren('Opened ', time, ' \u00b7 ', launch.rel);
+      const opened = launchOf(phase) <= serverNow();
+      launch.when.replaceChildren(FANFARE_PREVIEW != null ? 'Preview \u00b7 ' : '', opened ? 'Opened ' : 'Opens ', time, ' \u00b7 ', launch.rel);
       launch.content.replaceChildren(phaseContent(phase));
       tickLaunch();
 
       if (!launch.fanfareShown) {
         launch.fanfareShown = true;
-        const launchDay = serverNow() - launchOf(phase) < DAY;
+        const launchDay = FANFARE_PREVIEW != null || serverNow() - launchOf(phase) < DAY;
         playFanfare(launchDay ? 3 : 1);
       }
     }
@@ -2143,16 +2197,20 @@
     function tickLaunch() {
       if (!launch.phase || !launch.rel) return;
       const age = serverNow() - launchOf(launch.phase);
-      if (age >= CELEBRATE_FOR) {
+      if (age >= CELEBRATE_FOR && FANFARE_PREVIEW == null) {
         renderLaunch(); // the week is over
         return;
       }
-      launch.rel.textContent = age < 60 ? 'just now' : relative(-age);
+      launch.rel.textContent = Math.abs(age) < 60 ? 'just now' : relative(-age);
     }
 
     launch.hide.addEventListener('click', () => {
-      try { localStorage.setItem(FANFARE_KEY, String(launch.phase.phase)); } catch { /* storage unavailable */ }
       document.querySelector('.fanfare')?.remove();
+      if (FANFARE_PREVIEW != null) { // a preview doesn't touch the real setting
+        launchEl.hidden = true;
+        return;
+      }
+      try { localStorage.setItem(FANFARE_KEY, String(launch.phase.phase)); } catch { /* storage unavailable */ }
       renderLaunch();
     });
 
